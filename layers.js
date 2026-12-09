@@ -1,6 +1,8 @@
 // Map data (tiles, date lists) lives under /data on the same CloudFront domain as this app.
 // See https://github.com/ZCWang95/cloud-tile-service#web-app-snowviz
 var DATA_BASE_URL = '/data';
+// Planet basemaps go through the same CloudFront domain, which adds the API key server-side.
+var PLANET_TILES_URL = '/planet-tiles';
 
 function formatDateShort(date) {
   const options = { year: 'numeric', month: 'short', day: 'numeric' };
@@ -142,12 +144,12 @@ async function define_basemaps(date){
       active_layers['dft'] = true;
     
     if(date==null){
-      planet_url = 'https://tiles3.planet.com/basemaps/v1/planet-tiles/ps_biweekly_visual_subscription_2024-03-18_2024-04-01_mosaic/gmap/{z}/{x}/{y}.png?api_key='+planetApiKey;
+      planet_url = PLANET_TILES_URL + '/ps_biweekly_visual_subscription_2024-03-18_2024-04-01_mosaic/gmap/{z}/{x}/{y}.png';
   }else{
     try{
     var new_date  = get_date(date);
     const [startDateStr, endDateStr] = new_date.split('_');
-    planet_url = 'https://tiles3.planet.com/basemaps/v1/planet-tiles/ps_biweekly_visual_subscription_'+new_date+'_mosaic/gmap/{z}/{x}/{y}.png?api_key='+planetApiKey;
+    planet_url = PLANET_TILES_URL + '/ps_biweekly_visual_subscription_'+new_date+'_mosaic/gmap/{z}/{x}/{y}.png';
     biweekly_label = formatDateRange(startDateStr,endDateStr);
     imagery = L.tileLayer(planet_url, {
       maxZoom: 19,

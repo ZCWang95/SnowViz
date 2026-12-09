@@ -23,7 +23,10 @@ Actions), with values from `terraform output` in cloud-tile-service:
 | `AWS_ROLE_ARN` | variable | `frontend_deploy_role_arn` |
 | `S3_BUCKET` | variable | `bucket` |
 | `CLOUDFRONT_DISTRIBUTION_ID` | variable | `cloudfront_distribution_id` |
-| `PLANET_API_KEY` | secret | Planet API key for the basemap layers (it ends up in the public JS) |
 
-Data URLs are relative to the site's domain (`DATA_BASE_URL` in `layers.js`), so the app must be
-opened through the CloudFront URL rather than from a local file.
+Data and Planet basemap URLs are relative to the site's domain (`DATA_BASE_URL` and `PLANET_TILES_URL`
+in `layers.js`), so the app must be opened through the CloudFront URL rather than from a local file.
+Planet basemaps are requested from `/planet-tiles/...`; CloudFront adds the Planet API key on the
+server side, so the key is not in this repository, the workflow, or the browser. Set it with
+`scripts/set_planet_key.sh` in cloud-tile-service. The old `PLANET_API_KEY` repository secret is no
+longer used and can be deleted.

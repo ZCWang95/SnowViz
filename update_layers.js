@@ -6,7 +6,7 @@ function update_basemaps(date){
     try{
       var new_date  = get_date(date);
       const [startDateStr, endDateStr] = new_date.split('_');
-      planet_url = 'https://tiles3.planet.com/basemaps/v1/planet-tiles/ps_biweekly_visual_subscription_'+new_date+'_mosaic/gmap/{z}/{x}/{y}.png?api_key='+planetApiKey;
+      planet_url = PLANET_TILES_URL + '/ps_biweekly_visual_subscription_'+new_date+'_mosaic/gmap/{z}/{x}/{y}.png';
       biweekly_label = formatDateRange(startDateStr,endDateStr);
       imagery.setUrl(planet_url);
       imagery.name = 'Imagery';
