@@ -1,9 +1,24 @@
-name: Deploy to GCS
+name: Deploy to AWS
+
+# Publishes the site to s3://<bucket>/app/, served at https://<cloudfront-domain>/.
+# Infrastructure and the deploy role come from ZCWang95/cloud-tile-service (infra/).
+# Repository settings (Settings -> Secrets and variables -> Actions):
+#   variables: AWS_ROLE_ARN, S3_BUCKET, CLOUDFRONT_DISTRIBUTION_ID, AWS_REGION (optional, default us-west-2)
+#   secrets:   PLANET_API_KEY (used by the Planet basemap layers; visible to site visitors)
 
 on:
   push:
     branches:
-      - main  # or the branch you want to trigger the action on
+      - main
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # GitHub OIDC -> AWS role, no stored AWS keys
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -11,23 +26,27 @@ jobs:
 
     steps:
       - name: Checkout the repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v1
+      - name: Inject PL KEY into JS
+        env:
+          PLANET_API_KEY: ${{ secrets.PLANET_API_KEY }}
+        run: sed -i "s|__PLANET_API_KEY__|${PLANET_API_KEY}|g" ./snowviz.js
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-west-2' }}
 
-      - name: Inject PL KEY into HTML
+      - name: Upload site to S3
         run: |
-          echo "Injecting PLANET_API_KEY into HTML"
-          sed -i 's/__PLANET_API_KEY__/${{ secrets.PLANET_API_KEY }}/g' ./snowviz.js
+          aws s3 sync . "s3://${{ vars.S3_BUCKET }}/app" --delete \
+            --exclude ".git/*" --exclude ".github/*" \
+            --exclude "*.DS_Store" --exclude "*.ipynb_checkpoints/*"
 
-      - name: Set up Google Cloud SDK
-        uses: google-github-actions/setup-gcloud@v1
-        with:
-          project_id: projectps  # Replace with your Google Cloud Project ID
-
-      - name: Deploy to GCS
+      - name: Invalidate CloudFront cache
         run: |
-          gsutil rsync -r . gs://asu-chi-snowviz-platform/app
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/app/*"

@@ -1,3 +1,7 @@
+// Map data (tiles, date lists) lives under /data on the same CloudFront domain as this app.
+// See https://github.com/ZCWang95/cloud-tile-service#web-app-snowviz
+var DATA_BASE_URL = '/data';
+
 function formatDateShort(date) {
   const options = { year: 'numeric', month: 'short', day: 'numeric' };
   return date.toLocaleDateString('en-US', options);
@@ -48,7 +52,7 @@ console.log(availDatesPlanet);
 var ps_daily_map;
 function fetchDatesList_ps_daily() {
   $.ajax({
-      url: 'https://storage.googleapis.com/asu-chi-snowviz-platform/data/ps_daily.txt',
+      url: DATA_BASE_URL + '/ps_daily.txt',
       dataType: 'text',
       async: false,
       cache: false,
@@ -74,7 +78,7 @@ fetchDatesList_ps_daily();
 
 function fetchDatesList_asu_snow() {
   $.ajax({
-      url: 'https://storage.googleapis.com/asu-chi-snowviz-platform/data/asu_snow_dates.txt',
+      url: DATA_BASE_URL + '/asu_snow_dates.txt',
       dataType: 'text',
       async: false,
       cache: false,
@@ -173,7 +177,7 @@ async function define_basemaps(date){
     daily_label = formatDateRange(date);
     date = date.replace(/-/g, '');
     // date = "20240108"
-    ps_daily_url = 'https://storage.googleapis.com/asu-chi-snowviz-platform/data/planet_daily/'+date+'/{z}/{x}/{y}.png';
+    ps_daily_url = DATA_BASE_URL + '/planet_daily/'+date+'/{z}/{x}/{y}.png';
     // ps_daily_url = '/Users/kakashi/Desktop/PlanetViz/svr_tile_test/{z}/{x}/{y}.png';
 
     // ps_daily = L.tileLayer(ps_daily_url, {
@@ -205,8 +209,8 @@ async function define_basemaps(date){
       date = date.replace(/-/g, '');
       // date = '2021'+date.slice(4);
       // console.log()    
-      swe_url = 'https://storage.googleapis.com/asu-chi-snowviz-platform/data/SWANN/SWANN_SWE_' + date + '/{z}/{x}/{y}.png';
-      depth_url = 'https://storage.googleapis.com/asu-chi-snowviz-platform/data/SNODAS/SNODAS_DEPTH_'+'2021'+date.slice(4)+'/{z}/{x}/{y}.png';
+      swe_url = DATA_BASE_URL + '/SWANN/SWANN_SWE_' + date + '/{z}/{x}/{y}.png';
+      depth_url = DATA_BASE_URL + '/SNODAS/SNODAS_DEPTH_'+'2021'+date.slice(4)+'/{z}/{x}/{y}.png';
     }
     SWE = L.tileLayer(swe_url, {
       tms: true,
@@ -230,7 +234,7 @@ async function define_basemaps(date){
       active_layers['DEPTH'] = false;
 
     // asu_snow_url = 'data/asu_snow/'+date+'/{z}/{x}/{y}.png';
-    asu_snow_url = 'https://storage.googleapis.com/asu-chi-snowviz-platform/data/asu_snow/' + date + '/{z}/{x}/{y}.png';
+    asu_snow_url = DATA_BASE_URL + '/asu_snow/' + date + '/{z}/{x}/{y}.png';
 
     // asu_snow_url = 'data/preds/snow_pred/{z}/{x}/{y}.png';
     asu_snow = L.tileLayer(asu_snow_url, {
