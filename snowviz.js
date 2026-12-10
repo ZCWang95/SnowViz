@@ -49,6 +49,26 @@ base_layer = L.tileLayer(PLANET_TILES_URL + '/ps_biweekly_visual_subscription_20
   className: 'blurred-tile' // Add the CSS class here
 
 });
+// Grey shaded-relief basemap used under PS Daily, so the snow imagery stands out against terrain
+// instead of a blurred colour mosaic.
+var hillshade_layer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
+  maxNativeZoom: 16,
+  zIndex: 0,
+  attribution: 'Hillshade &copy; <a href="https://www.esri.com/">Esri</a>, USGS, NOAA'
+});
+
+// Swap the basemap: grey hillshade while PS Daily is shown, the Planet mosaic otherwise.
+function set_ps_daily_basemap(on) {
+  if (on) {
+    if (map.hasLayer(base_layer)) map.removeLayer(base_layer);
+    if (!map.hasLayer(hillshade_layer)) hillshade_layer.addTo(map);
+    hillshade_layer.bringToBack();
+  } else {
+    if (map.hasLayer(hillshade_layer)) map.removeLayer(hillshade_layer);
+    if (!map.hasLayer(base_layer)) base_layer.addTo(map);
+  }
+}
+
 // Create map instance
 var map = L.map('map', {
   layers: [base_layer],
@@ -241,11 +261,7 @@ if (tileLayerContainer) {
         legend_ps.addTo(map);
       }
     else if(value.name=='PlanetScope'){
-        if (tileLayerContainer) {
-          // console.log('xw');
-          tileLayerContainer.style.filter = `blur(2px)`;
-        }
-        console.log(date);
+        set_ps_daily_basemap(true);
         // Always outline the whole Salt-Verde basin for PS Daily, whatever the date.
         if (bvc_region) map.removeLayer(bvc_region);
         bvc_region = addWatershedBoundary('data/svr_entire.geojson','BVC');
@@ -323,6 +339,7 @@ map.on('baselayerchange', function(e) {
     }
   }
   if(e.layer.name=='Imagery'){
+    set_ps_daily_basemap(false);
     legend_ps.addTo(map);
     map.removeControl(legend_ps_daily);
     map.removeControl(bvc_region);
@@ -333,15 +350,11 @@ map.on('baselayerchange', function(e) {
     }
   }
   else if(e.layer.name=='PlanetScope'){
-    base_layer.addTo(map);
+    set_ps_daily_basemap(true);
     bvc_region.addTo(map);
     legend_ps_daily.addTo(map);
     map.removeControl(legend_ps);
     map.removeControl(base_layer_legend);
-    if (tileLayerContainer) {
-      // console.log('xw');
-      tileLayerContainer.style.filter = `blur(2px)`;
-    }
     // if(init==false){
     //   init = true;
     //   $("#datepicker").datepicker("setDate", new Date(2024,0,8));
@@ -350,7 +363,7 @@ map.on('baselayerchange', function(e) {
     // }
   }
   else{
-    base_layer.addTo(map);
+    set_ps_daily_basemap(false);
     map.removeControl(legend_ps);
     map.removeControl(legend_ps_daily);
     map.removeControl(bvc_region);
