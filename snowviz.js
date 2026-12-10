@@ -621,8 +621,8 @@ function setup_zoom_tools() {
   tools.id = 'zoom-tools';
   tools.innerHTML =
       '<button type="button" id="zoom-az">Zoom to Arizona</button>'
-    + '<select id="zoom-snotel" aria-label="Zoom to a SNOTEL site"><option value="">Zoom to SNOTEL…</option></select>'
-    + '<button type="button" id="zoom-upper-black">Zoom to Upper Black</button>';
+    + '<button type="button" id="zoom-upper-black">Zoom to Upper Black</button>'
+    + '<select id="zoom-snotel" aria-label="Zoom to a SNOTEL site"><option value="">Zoom to SNOTEL…</option></select>';
   document.body.appendChild(tools);
 
   document.getElementById('zoom-az').addEventListener('click', function() {
