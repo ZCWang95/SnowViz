@@ -154,6 +154,57 @@
 /* Grey hillshade under PS Daily: darkened so white snow stands out */
 .ps-hillshade { filter: brightness(0.28) contrast(1.3); }
 
+/* PoleCast camera site panel (js/polecast_layer.js) */
+#polecast-panel {
+    position: absolute; top: 10px; right: 10px; bottom: 10px; width: 380px; z-index: 1100;
+    background: #fff; border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.25);
+    padding: 12px 14px; overflow-y: auto; font-family: 'Ubuntu-Regular', Arial, sans-serif;
+    font-size: 12px; color: #333; transform: translateX(110%); transition: transform .25s ease;
+}
+#polecast-panel.open { transform: none; }
+.pcp-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.pcp-site { font-weight: 700; font-size: 17px; }
+.pcp-sub { color: #666; font-size: 11px; }
+.pcp-close { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: #666; }
+.pcp-imgbox { position: relative; border: 3px solid #ccc; border-radius: 8px; overflow: hidden; background: #111; }
+.pcp-imgbox.pcp-b-good { border-color: #22c55e; }
+.pcp-imgbox.pcp-b-degraded { border-color: #eab308; }
+.pcp-imgbox.pcp-b-bad { border-color: #ef4444; }
+.pcp-img { width: 100%; display: block; min-height: 150px; }
+.pcp-q { position: absolute; top: 6px; right: 6px; font-size: 10px; font-weight: 700; color: #fff;
+    padding: 2px 6px; border-radius: 4px; background: #6b7280; }
+.pcp-q-good { background: #16a34a; } .pcp-q-degraded { background: #ca8a04; } .pcp-q-bad { background: #dc2626; }
+.pcp-obs, .pcp-pred { position: absolute; bottom: 6px; font-size: 10px; color: #fff; background: rgba(0,0,0,.6);
+    padding: 2px 6px; border-radius: 4px; }
+.pcp-obs { left: 6px; } .pcp-pred { right: 6px; }
+.pcp-nav { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 10px; }
+.pcp-nav button { border: 1px solid #ccc; background: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+.pcp-nav button:hover:not(:disabled) { background: #f1f5fb; border-color: #8cb4e6; }
+.pcp-nav button:disabled { opacity: .4; cursor: default; }
+.pcp-when { text-align: center; }
+.pcp-date { font-weight: 600; }
+.pcp-count { font-size: 10px; color: #888; }
+.pcp-chart-title { font-weight: 600; margin-bottom: 2px; }
+.pcp-chart-title span { font-weight: 400; color: #999; font-size: 10px; margin-left: 4px; }
+.pcp-chart { width: 100%; height: 170px; cursor: crosshair; display: block; }
+.pcp-grid { stroke: #eee; } .pcp-tick { stroke: #aaa; }
+.pcp-axis { font-size: 9px; fill: #888; }
+.pcp-line-obs { fill: none; stroke: #2563eb; stroke-width: 1.4; }
+.pcp-line-pred { fill: none; stroke: #dc2626; stroke-width: 1.2; stroke-dasharray: 3 2; }
+.pcp-imgtick { stroke: #9ca3af; }
+.pcp-marker { stroke: #f59e0b; stroke-width: 2; }
+.pcp-dot { fill: #f59e0b; stroke: #fff; stroke-width: 1.5; }
+.pcp-legend { font-size: 10px; color: #666; margin: 2px 0 10px; }
+.pcp-legend span { display: inline-block; width: 14px; height: 0; margin: 0 4px 3px 8px; vertical-align: middle; }
+.pcp-legend span:first-child { margin-left: 0; }
+.pcp-l-obs { border-top: 2px solid #2563eb; } .pcp-l-pred { border-top: 2px dashed #dc2626; } .pcp-l-mark { border-top: 3px solid #f59e0b; }
+.pcp-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.pcp-stats div { border: 1px solid #eee; border-radius: 8px; padding: 6px; text-align: center; color: #888; font-size: 10px; }
+.pcp-stats b { display: block; color: #222; font-size: 14px; }
+.pcp-link { font-weight: 600; }
+.pcp-credit { margin-top: 8px; font-size: 10px; color: #888; }
+@media (max-width: 700px) { #polecast-panel { left: 10px; width: auto; top: auto; height: 70vh; } }
+
 /* SNOTEL hover tooltip */
 .snotel-tooltip { padding: 5px 8px; border-radius: 6px; }
 .snotel-tip { font-size: 12px; line-height: 1.35; white-space: nowrap; }
@@ -265,6 +316,7 @@
 
 <script src="legends.js"></script>
 <script src="layers.js"></script>
+<script src="js/polecast_layer.js"></script>
 <script src="update_layers.js"></script>
 <script src="snowviz.js"></script>
 

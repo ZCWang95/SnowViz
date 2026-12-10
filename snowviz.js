@@ -155,6 +155,7 @@ var SnowMaps = [
       exclusive: false,
       layers    : {
         "SNOTELs":SNOTEL,
+        "PoleCast Cameras (Grand Mesa, CO)":POLECAST,
         // "WB_HU2":WB_HU2,
         // "WB_HU4":WB_HU4,
         "Watersheds HUC8":WB_HU8,
@@ -245,6 +246,7 @@ if (tileLayerContainer) {
       layers    : {
         
         "SNOTELs":SNOTEL,
+        "PoleCast Cameras (Grand Mesa, CO)":POLECAST,
         // "WB_HU2":WB_HU2,
         // "WB_HU4":WB_HU4,
         // "WB_HU6":WB_HU6,
@@ -622,6 +624,7 @@ function setup_zoom_tools() {
   tools.innerHTML =
       '<button type="button" id="zoom-az">Zoom to Arizona</button>'
     + '<button type="button" id="zoom-upper-black">Zoom to Upper Black</button>'
+    + '<button type="button" id="zoom-grand-mesa">Zoom to Grand Mesa</button>'
     + '<select id="zoom-snotel" aria-label="Zoom to a SNOTEL site"><option value="">Zoom to SNOTEL…</option></select>';
   document.body.appendChild(tools);
 
@@ -631,6 +634,7 @@ function setup_zoom_tools() {
   document.getElementById('zoom-upper-black').addEventListener('click', function() {
     map.flyToBounds(UPPER_BLACK_BOUNDS, { padding: [30, 30], duration: 1 });
   });
+  document.getElementById('zoom-grand-mesa').addEventListener('click', zoom_to_grand_mesa);
   var sel = document.getElementById('zoom-snotel');
   sel.addEventListener('change', function() {
     var entry = snotel_stations[sel.value];

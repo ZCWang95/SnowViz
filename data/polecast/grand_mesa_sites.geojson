@@ -1,0 +1,137 @@
+{
+ "type": "FeatureCollection",
+ "name": "polecast_grand_mesa",
+ "source": "PoleCast demo (NASA SnowEx20 Time-Lapse Imagery, NSIDC, doi:10.5067/P3D1QRH7O8X5; reference depths doi:10.5067/14EU7OLF051V)",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -108.155603,
+     39.036556
+    ]
+   },
+   "properties": {
+    "id": "SNEX20:W9D",
+    "site": "W9D",
+    "study_area": "Grand Mesa",
+    "state": "CO",
+    "elevation_m": 3122.3,
+    "land_cover": "Evergreen Forest",
+    "n_images": 502,
+    "mae_cm": 0.74,
+    "r2": 0.9997,
+    "period": "2019-09-21 to 2020-08-18",
+    "sample_image": "images/snex20/W9D/W9D_WSCT0394.jpg",
+    "sample_datetime": "2020-04-01 11:00:00",
+    "sample_obs_cm": 186,
+    "sample_pred_cm": 184.7
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -108.186933,
+     39.013114
+    ]
+   },
+   "properties": {
+    "id": "SNEX20:W3A",
+    "site": "W3A",
+    "study_area": "Grand Mesa",
+    "state": "CO",
+    "elevation_m": 3038.9,
+    "land_cover": "Grassland/Herbaceous",
+    "n_images": 453,
+    "mae_cm": 0.88,
+    "r2": 0.9993,
+    "period": "2019-09-21 to 2020-08-18",
+    "sample_image": "images/snex20/W3A/W3A_WSCT0353.jpg",
+    "sample_datetime": "2020-03-22 11:00:00",
+    "sample_obs_cm": 141,
+    "sample_pred_cm": 140.1
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -107.880787,
+     39.103473
+    ]
+   },
+   "properties": {
+    "id": "SNEX20:E9A",
+    "site": "E9A",
+    "study_area": "Grand Mesa",
+    "state": "CO",
+    "elevation_m": 3055,
+    "land_cover": "Evergreen Forest",
+    "n_images": 766,
+    "mae_cm": 1.48,
+    "r2": 0.9923,
+    "period": "2019-09-21 to 2020-08-18",
+    "sample_image": "images/snex20/E9A/E9A_WSCT0550.jpg",
+    "sample_datetime": "2020-03-21 11:00:00",
+    "sample_obs_cm": 111,
+    "sample_pred_cm": 113.1
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -108.184663,
+     39.007931
+    ]
+   },
+   "properties": {
+    "id": "SNEX20:W1B",
+    "site": "W1B",
+    "study_area": "Grand Mesa",
+    "state": "CO",
+    "elevation_m": 3048,
+    "land_cover": "Grassland/Herbaceous",
+    "n_images": 467,
+    "mae_cm": 1.66,
+    "r2": 0.9901,
+    "period": "2019-09-21 to 2020-08-18",
+    "sample_image": "images/snex20/W1B/W1B_WSCT0356.jpg",
+    "sample_datetime": "2020-03-22 11:00:00",
+    "sample_obs_cm": 78,
+    "sample_pred_cm": 74.9
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -108.054196,
+     39.033764
+    ]
+   },
+   "properties": {
+    "id": "SNEX20:TLSK20",
+    "site": "TLSK20",
+    "study_area": "Grand Mesa",
+    "state": "CO",
+    "elevation_m": 3253.9,
+    "land_cover": "Evergreen Forest",
+    "n_images": 498,
+    "mae_cm": 1.71,
+    "r2": 0.9975,
+    "period": "2019-09-21 to 2020-08-18",
+    "sample_image": "images/snex20/TLSK20/TLSK20_WSCT0376.jpg",
+    "sample_datetime": "2020-03-20 12:00:00",
+    "sample_obs_cm": 140,
+    "sample_pred_cm": 137.5
+   }
+  }
+ ]
+}
