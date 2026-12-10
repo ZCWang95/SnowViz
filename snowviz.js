@@ -246,13 +246,9 @@ if (tileLayerContainer) {
           tileLayerContainer.style.filter = `blur(2px)`;
         }
         console.log(date);
-        if(date!='2024-01-08'){
-          bvc_region = addWatershedBoundary('data/huc10_bvc.geojson','BVC');
-        }
-        else{
-          bvc_region = addWatershedBoundary('data/svr_entire.geojson','BVC');
-
-        }
+        // Always outline the whole Salt-Verde basin for PS Daily, whatever the date.
+        if (bvc_region) map.removeLayer(bvc_region);
+        bvc_region = addWatershedBoundary('data/svr_entire.geojson','BVC');
         bvc_region.addTo(map);
         legend_ps_daily.addTo(map);
       }

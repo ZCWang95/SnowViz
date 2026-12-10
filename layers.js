@@ -636,13 +636,7 @@ function addContour(watershedGeoJSONFile, ws) {
     if(!('elevation_contour' in active_layers))
         active_layers['elevation_contour'] = false;
 
-    if(init_snow==true){
-      bvc_region = addWatershedBoundary('data/svr_entire.geojson','BVC');
-    }
-    else{
-      bvc_region = addWatershedBoundary('data/huc10_bvc.geojson','BVC');
-
-    }
+    bvc_region = addWatershedBoundary('data/svr_entire.geojson','BVC');
     bvc_region.name = 'BVC';
 
     roads = L.tileLayer('https://mt{s}.google.com/vt/lyrs=h&x={x}&y={y}&z={z}', {
