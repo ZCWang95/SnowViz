@@ -318,7 +318,7 @@ map.on('baselayerchange', function(e) {
         setTimeout(function() {
           updateSnowLayers(latest);
           $("#datepicker").datepicker("setDate", latest);
-          show_ps_daily_area(latest, true);
+          show_ps_daily_area(latest);
         }, 0);
       } else {
         console.warn('No processed PS Daily dates yet');
@@ -541,7 +541,6 @@ $(function() {
       // Call the function to update SWE and Depth layers based on the selected date
       // console.log('asdas',dateText);
       updateSnowLayers(dateText);
-      if (active_layers['PlanetScope'] == true) show_ps_daily_area(dateText, false);
       setTimeout(() => {
         // $("#datepicker").datepicker("setDate", today);
         $(this).datepicker("show");
@@ -557,17 +556,16 @@ $(function() {
 
 
 
-// Move the map to the named AOIs that have PS Daily tiles for a date: always when `always`,
-// otherwise only if none of them is in view. Dates of the main AOI keep the old zoom-8 view.
-function show_ps_daily_area(date, always) {
+// Move the map to the named AOIs that have PS Daily tiles for a date. Only used once, when PS Daily
+// is first chosen; picking another date leaves the map where it is. Dates of the main AOI keep the
+// old zoom-8 view.
+function show_ps_daily_area(date) {
   var bounds = ps_daily_bounds(date);
   if (!bounds) {
-    if (always) map.setZoom(8);
+    map.setZoom(8);
     return;
   }
-  if (always || !map.getBounds().intersects(bounds)) {
-    map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 14, duration: 1.2 });
-  }
+  map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 14, duration: 1.2 });
 }
 
 // Redraw the calendar when the active layer changes, so its available days match the layer.
