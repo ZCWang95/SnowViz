@@ -54,6 +54,7 @@ base_layer = L.tileLayer(PLANET_TILES_URL + '/ps_biweekly_visual_subscription_20
 var hillshade_layer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
   maxNativeZoom: 16,
   zIndex: 0,
+  className: 'ps-hillshade',   // darkened in index.html so white snow stands out
   attribution: 'Hillshade &copy; <a href="https://www.esri.com/">Esri</a>, USGS, NOAA'
 });
 
