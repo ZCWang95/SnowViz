@@ -3,7 +3,8 @@ name: Deploy to AWS
 # Publishes the site to s3://<bucket>/app/, served at https://<cloudfront-domain>/.
 # Infrastructure and the deploy role come from ZCWang95/cloud-tile-service (infra/).
 # Repository settings (Settings -> Secrets and variables -> Actions):
-#   variables: AWS_ROLE_ARN, S3_BUCKET, CLOUDFRONT_DISTRIBUTION_ID, AWS_REGION (optional, default us-west-2)
+#   variables: AWS_ROLE_ARN, S3_BUCKET, CLOUDFRONT_DISTRIBUTION_ID, AWS_REGION (optional, default us-west-2),
+#              PUBLIC_SITE_BUCKET (optional: also publish a public copy to this bucket)
 # No Planet key is needed here: CloudFront adds it to /planet-tiles/ requests server-side.
 
 on:
@@ -39,6 +40,16 @@ jobs:
           aws s3 sync . "s3://${{ vars.S3_BUCKET }}/app" --delete \
             --exclude ".git/*" --exclude ".github/*" \
             --exclude "*.DS_Store" --exclude "*.ipynb_checkpoints/*"
+
+      # Public copy at https://<PUBLIC_SITE_BUCKET>.s3.<region>.amazonaws.com/app/index.html.
+      # S3 serves it directly (no CDN cache to clear), so keep browser caching short.
+      - name: Upload site to the public S3 bucket
+        if: ${{ vars.PUBLIC_SITE_BUCKET != '' }}
+        run: |
+          aws s3 sync . "s3://${{ vars.PUBLIC_SITE_BUCKET }}/app" --delete \
+            --exclude ".git/*" --exclude ".github/*" \
+            --exclude "*.DS_Store" --exclude "*.ipynb_checkpoints/*" \
+            --cache-control "public, max-age=300"
 
       - name: Invalidate CloudFront cache
         run: |
