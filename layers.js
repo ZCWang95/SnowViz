@@ -111,8 +111,7 @@ function ps_daily_bounds(date) {
   });
   return bounds;
 }
-// Fill the PS Daily layer group with one tile layer per AOI that has tiles for the date, plus an
-// outline of each named AOI so small areas can be found on the map.
+// Fill the PS Daily layer group with one tile layer per AOI that has tiles for the date.
 function set_ps_daily_date(date) {
   ps_daily.clearLayers();
   var yyyymmdd = date.replace(/-/g, '');
@@ -120,10 +119,6 @@ function set_ps_daily_date(date) {
     var options = { tms: true, minNativeZoom: 8, maxNativeZoom: 15, maxZoom: 22 };
     if (src.bounds) options.bounds = src.bounds.pad(0.05);
     ps_daily.addLayer(L.tileLayer(src.prefix + '/' + yyyymmdd + '/{z}/{x}/{y}.png', options));
-    if (src.bounds) {
-      ps_daily.addLayer(L.rectangle(src.bounds, { color: '#ffd400', weight: 1.5, dashArray: '4 3',
-                                                  fill: false, interactive: false }));
-    }
   });
 }
 // console.log(ps_daily_map);
