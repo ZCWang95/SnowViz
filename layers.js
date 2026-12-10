@@ -600,7 +600,7 @@ function addContour(watershedGeoJSONFile, ws) {
     SNOTEL.name = 'SNOTEL';
     // SNOTEL.setZIndex(1000);
     if(!('SNOTEL' in active_layers))
-      active_layers['SNOTEL'] = false;
+      active_layers['SNOTEL'] = true;   // shown by default
   
 //   olayers['SNOTEL'] = SNOTEL;
   

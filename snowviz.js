@@ -90,6 +90,7 @@ map.createPane('bubbles');
 map.getPane('bubbles').style.zIndex = 20000;
 define_overlays();
 roads.addTo(map);
+SNOTEL.addTo(map);
 
 // legends();
 var legend_swe = legends(map,'SWE');
@@ -538,6 +539,7 @@ else{
 // today.setDate(today.getDate() -40);
 
 $(function() {
+  setup_zoom_tools();
   $("#datepicker").datepicker({
     dateFormat: 'yy-mm-dd',
     changeMonth: true,
@@ -582,3 +584,79 @@ function show_ps_daily_area(date) {
 map.on('baselayerchange overlayadd overlayremove', function() {
   setTimeout(function() { $("#datepicker").datepicker("refresh"); }, 0);
 });
+
+
+// ---- Zoom shortcuts beside the calendar --------------------------------------------------------
+var AZ_VIEW = { center: [34.9133, -111.5589], zoom: 7 };            // the page's opening view
+var UPPER_BLACK_BOUNDS = [[33.5761, -109.5733], [33.9983, -109.1580]]; // aoi/upper_black_buffer
+
+function layout_zoom_tools() {
+  var tools = document.getElementById('zoom-tools');
+  var cal = document.querySelector('.ui-datepicker');
+  var ctrl = document.querySelector('.leaflet-control-layers');
+  if (!tools || !cal || !ctrl) return;
+  var c = cal.getBoundingClientRect(), k = ctrl.getBoundingClientRect(), gap = 8;
+  tools.style.top = (c.top + window.scrollY) + 'px';
+  tools.style.left = (c.right + gap) + 'px';
+  tools.style.width = Math.max(110, k.right - c.right - gap) + 'px';
+  tools.style.height = c.height + 'px';
+}
+
+function fill_snotel_select() {
+  var sel = document.getElementById('zoom-snotel');
+  var entries = Object.values(snotel_stations || {});
+  if (!sel || !entries.length || sel.options.length > 1) return !!entries.length;
+  entries.sort(function(a, b) { return a.station.name.localeCompare(b.station.name); })
+    .forEach(function(e) {
+      var o = document.createElement('option');
+      o.value = e.station.triplet;
+      o.textContent = e.station.name;
+      sel.appendChild(o);
+    });
+  return true;
+}
+
+function setup_zoom_tools() {
+  var tools = document.createElement('div');
+  tools.id = 'zoom-tools';
+  tools.innerHTML =
+      '<button type="button" id="zoom-az">Zoom to Arizona</button>'
+    + '<select id="zoom-snotel" aria-label="Zoom to a SNOTEL site"><option value="">Zoom to SNOTEL…</option></select>'
+    + '<button type="button" id="zoom-upper-black">Zoom to Upper Black</button>';
+  document.body.appendChild(tools);
+
+  document.getElementById('zoom-az').addEventListener('click', function() {
+    map.flyTo(AZ_VIEW.center, AZ_VIEW.zoom, { duration: 1 });
+  });
+  document.getElementById('zoom-upper-black').addEventListener('click', function() {
+    map.flyToBounds(UPPER_BLACK_BOUNDS, { padding: [30, 30], duration: 1 });
+  });
+  var sel = document.getElementById('zoom-snotel');
+  sel.addEventListener('change', function() {
+    var entry = snotel_stations[sel.value];
+    if (!entry) return;
+    if (!map.hasLayer(SNOTEL)) SNOTEL.addTo(map);
+    map.flyTo(entry.circle.getLatLng(), 13, { duration: 1 });
+    map.once('moveend', function() {
+      entry.circle.openTooltip();
+      // Close it again on the next pan or zoom, since no mouse-out will.
+      setTimeout(function() { map.once('movestart', function() { entry.circle.closeTooltip(); }); }, 0);
+    });
+    sel.value = '';   // back to the prompt, so the same site can be picked again
+  });
+
+  // Stations arrive asynchronously from the CSV.
+  var tries = 0, timer = setInterval(function() {
+    if (fill_snotel_select() || ++tries > 60) clearInterval(timer);
+  }, 500);
+
+  // Follow the calendar's position and height (5 or 6 week rows, window resizes).
+  var observe = function() {
+    var cal = document.querySelector('.ui-datepicker');
+    if (!cal) return setTimeout(observe, 200);
+    new MutationObserver(layout_zoom_tools).observe(cal, { attributes: true, childList: true, subtree: true });
+    layout_zoom_tools();
+  };
+  observe();
+  window.addEventListener('resize', layout_zoom_tools);
+}

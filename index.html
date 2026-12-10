@@ -123,8 +123,33 @@
     position: relative;
     top: 310px;
     float: center;
-    left: 80px;
+    left: 5px;   /* calendar's left edge lines up with the layer panel above */
 }
+/* Zoom shortcuts beside the calendar (positioned by layout_zoom_tools in snowviz.js) */
+#zoom-tools {
+    position: absolute;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+#zoom-tools > button, #zoom-tools > select {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    font-family: 'Ubuntu-Regular', Arial, sans-serif;
+    font-size: 0.72rem;
+    color: #333;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    padding: 0 8px;
+    cursor: pointer;
+    text-align: center;
+    text-align-last: center;
+}
+#zoom-tools > button:hover, #zoom-tools > select:hover { background: #f1f5fb; border-color: #8cb4e6; }
 
 /* Grey hillshade under PS Daily: darkened so white snow stands out */
 .ps-hillshade { filter: brightness(0.28) contrast(1.3); }
