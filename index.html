@@ -220,9 +220,17 @@
     color: #007bff;
 }
 
+/* Only the selected day is solid blue; today just gets a blue outline. */
 .ui-datepicker-calendar a.ui-state-highlight {
-    background-color: #007bff;
+    background: #fff;
+    color: #007bff;
+    border: 1px solid #007bff;
+}
+.ui-datepicker-calendar a.ui-state-active,
+.ui-datepicker-calendar a.ui-state-active.ui-state-highlight {
+    background: #007bff;
     color: #fff;
+    border: 1px solid #007bff;
 }
 
 .ui-datepicker-buttonpane {
