@@ -470,24 +470,22 @@ function addContour(watershedGeoJSONFile, ws) {
 
   function snotel_tooltip_html(station, readings) {
     var ft = station.elevationFt;
+    var elev = isNaN(ft) ? '' : ' · ' + Math.round(ft).toLocaleString('en-US') + ' ft ('
+      + Math.round(ft * 0.3048).toLocaleString('en-US') + ' m)';
     var html = '<div class="snotel-tip"><div class="snotel-tip-name">' + station.name + '</div>'
-      + '<div class="snotel-tip-id">SNOTEL ' + station.triplet + '</div>'
-      + '<div>Elevation: ' + (isNaN(ft) ? 'n/a' : Math.round(ft).toLocaleString('en-US') + ' ft ('
-        + Math.round(ft * 0.3048).toLocaleString('en-US') + ' m)') + '</div>';
+      + '<div class="snotel-tip-id">' + station.triplet + elev + '</div>';
     if (readings === undefined) return html + '<div class="snotel-tip-note">Loading latest reading…</div></div>';
     var r = readings && readings[station.triplet];
-    if (!r || (!r.WTEQ && !r.SNWD)) return html + '<div class="snotel-tip-note">No recent reading available</div></div>';
+    if (!r || (!r.WTEQ && !r.SNWD)) return html + '<div class="snotel-tip-note">No recent reading</div></div>';
+    html += '<div class="snotel-tip-date">' + snotel_fmt_date((r.WTEQ || r.SNWD).date) + '</div>';
     if (r.WTEQ) {
       var swe = r.WTEQ, pct = '';
       if (swe.median != null && swe.median > 0) pct = ' (' + Math.round(100 * swe.value / swe.median) + '% of normal)';
-      else if (swe.median === 0) pct = ' (normal: 0 ' + swe.unit + ')';
-      else pct = ' (no normal)';
-      html += '<div>SWE: <b>' + swe.value.toFixed(1) + ' ' + swe.unit + '</b>' + pct + '</div>';
+      else if (swe.median === 0) pct = ' (normal 0 ' + swe.unit + ')';
+      html += '<div>SWE <b>' + swe.value.toFixed(1) + ' ' + swe.unit + '</b>' + pct + '</div>';
     }
-    if (r.SNWD) html += '<div>Snow depth: <b>' + Math.round(r.SNWD.value) + ' ' + r.SNWD.unit + '</b></div>';
-    var date = (r.WTEQ || r.SNWD).date;
-    return html + '<div class="snotel-tip-note">Reading of ' + snotel_fmt_date(date)
-      + ' · normal = 1991–2020 median</div></div>';
+    if (r.SNWD) html += '<div>Snow depth <b>' + Math.round(r.SNWD.value) + ' ' + r.SNWD.unit + '</b></div>';
+    return html + '</div>';
   }
 
   function fetch_snotel_readings() {
