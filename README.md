@@ -23,9 +23,11 @@ Actions), with values from `terraform output` in cloud-tile-service:
 | `AWS_ROLE_ARN` | variable | `frontend_deploy_role_arn` |
 | `S3_BUCKET` | variable | `bucket` |
 | `CLOUDFRONT_DISTRIBUTION_ID` | variable | `cloudfront_distribution_id` |
+| `PUBLIC_SITE_BUCKET` | variable | `public_site_bucket` (optional: also publish to https://asu-chi-snowviz.s3.us-west-2.amazonaws.com/app/index.html) |
 
-Data and Planet basemap URLs are relative to the site's domain (`DATA_BASE_URL` and `PLANET_TILES_URL`
-in `layers.js`), so the app must be opened through the CloudFront URL rather than from a local file.
+Data and Planet basemap URLs (`DATA_BASE_URL` and `PLANET_TILES_URL` in `layers.js`) are relative on the
+CloudFront domain and point at CloudFront from anywhere else, so the public S3 copy (and a local file)
+load the same data.
 Planet basemaps are requested from `/planet-tiles/...`; CloudFront adds the Planet API key on the
 server side, so the key is not in this repository, the workflow, or the browser. Set it with
 `scripts/set_planet_key.sh` in cloud-tile-service. The old `PLANET_API_KEY` repository secret is no

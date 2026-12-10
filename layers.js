@@ -1,8 +1,13 @@
-// Map data (tiles, date lists) lives under /data on the same CloudFront domain as this app.
+// Map data (tiles, date lists) lives under /data on the CloudFront distribution, and Planet
+// basemaps go through its /planet-tiles proxy, which adds the API key server-side.
 // See https://github.com/ZCWang95/cloud-tile-service#web-app-snowviz
-var DATA_BASE_URL = '/data';
-// Planet basemaps go through the same CloudFront domain, which adds the API key server-side.
-var PLANET_TILES_URL = '/planet-tiles';
+// On CloudFront itself the paths stay relative. Anywhere else (the public S3 copy at
+// https://asu-chi-snowviz.s3.us-west-2.amazonaws.com/app/index.html, or a local file) they point
+// at the distribution, which allows cross-origin requests.
+var CLOUDFRONT_ORIGIN = 'https://dcg3uylmxdaod.cloudfront.net';
+var API_ORIGIN = location.origin === CLOUDFRONT_ORIGIN ? '' : CLOUDFRONT_ORIGIN;
+var DATA_BASE_URL = API_ORIGIN + '/data';
+var PLANET_TILES_URL = API_ORIGIN + '/planet-tiles';
 
 function formatDateShort(date) {
   const options = { year: 'numeric', month: 'short', day: 'numeric' };
