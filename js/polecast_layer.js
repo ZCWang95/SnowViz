@@ -12,6 +12,31 @@ var polecast_bounds = null;
 var polecast_series = null;    // { site: { series: [[t, obs, pred]], images: [{f, t, q, c, obs, pred}] } }
 var polecast_state = null;     // { props, data, idx }
 
+// Satellite context for the camera date. PS Bi-Weekly mosaics start in Dec 2022, so for the SnowEx20
+// record (WY2020) we use Planet's global monthly mosaics, served by the same /planet-tiles proxy.
+// The mosaic follows the image shown in the panel; it only loads tiles around Grand Mesa.
+var polecast_sat = L.tileLayer('', {
+  minNativeZoom: 0, maxNativeZoom: 18, zIndex: 5,
+  bounds: L.latLngBounds([[38.90, -108.40], [39.22, -107.70]]),
+  attribution: 'Imagery &copy; <a href="https://www.planet.com/">Planet Labs PBC</a>'
+});
+var polecast_sat_month = null;
+var polecast_sat_on = true;
+function sat_mosaic_month(t) { return t.slice(0, 4) + '_' + t.slice(5, 7); }
+
+function update_polecast_sat(t) {
+  var el = polecast_panel();
+  var month = sat_mosaic_month(t);
+  var d = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, 1);
+  el.querySelector('.pcp-sat-when').textContent = MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  if (!polecast_sat_on) { if (map.hasLayer(polecast_sat)) map.removeLayer(polecast_sat); return; }
+  if (month !== polecast_sat_month) {
+    polecast_sat.setUrl(PLANET_TILES_URL + '/global_monthly_' + month + '_mosaic/gmap/{z}/{x}/{y}.png');
+    polecast_sat_month = month;
+  }
+  if (!map.hasLayer(polecast_sat)) polecast_sat.addTo(map);
+}
+
 var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function pc_time(s) { return new Date(s.replace(' ', 'T')).getTime(); }
 function pc_fmt_date(s) {
@@ -34,6 +59,8 @@ function polecast_panel() {
     + '<div class="pcp-nav"><button type="button" class="pcp-prev">‹ Prev</button>'
     + '<div class="pcp-when"><div class="pcp-date"></div><div class="pcp-count"></div></div>'
     + '<button type="button" class="pcp-next">Next ›</button></div>'
+    + '<label class="pcp-sat"><input type="checkbox" class="pcp-sat-toggle" checked> '
+    + 'Satellite for this date: Planet monthly mosaic, <b class="pcp-sat-when"></b></label>'
     + '<div class="pcp-chart-title">Snow depth, full season <span>click the chart to jump</span></div>'
     + '<svg class="pcp-chart" viewBox="0 0 340 170" preserveAspectRatio="none"></svg>'
     + '<div class="pcp-legend"><span class="pcp-l-obs"></span>Observed (manual)'
@@ -52,6 +79,10 @@ function polecast_panel() {
   el.querySelector('.pcp-prev').addEventListener('click', function() { polecast_step(-1); });
   el.querySelector('.pcp-next').addEventListener('click', function() { polecast_step(1); });
   el.querySelector('.pcp-chart').addEventListener('click', polecast_chart_click);
+  el.querySelector('.pcp-sat-toggle').addEventListener('change', function(e) {
+    polecast_sat_on = e.target.checked;
+    if (polecast_state) update_polecast_sat(polecast_state.data.images[polecast_state.idx].t);
+  });
   return el;
 }
 
@@ -95,6 +126,7 @@ function close_polecast_panel() {
   var el = document.getElementById('polecast-panel');
   if (el) el.classList.remove('open');
   polecast_state = null;
+  if (map.hasLayer(polecast_sat)) map.removeLayer(polecast_sat);
   POLECAST.eachLayer(function(m) { m.setStyle({ radius: 8, fillColor: '#7c3aed' }); });
 }
 
@@ -122,6 +154,7 @@ function show_polecast_image() {
   el.querySelector('.pcp-prev').disabled = s.idx === 0;
   el.querySelector('.pcp-next').disabled = s.idx === imgs.length - 1;
   move_polecast_marker();
+  update_polecast_sat(im.t);
   // Warm the cache for the neighbours, so stepping feels instant.
   [s.idx - 1, s.idx + 1].forEach(function(i) {
     if (i >= 0 && i < imgs.length) (new Image()).src = POLECAST_ORIGIN + '/images/snex20/' + s.props.site + '/' + imgs[i].f;
