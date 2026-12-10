@@ -455,6 +455,78 @@ function addContour(watershedGeoJSONFile, ws) {
 }
 
 
+  // ---- SNOTEL hover tooltips --------------------------------------------------------------
+  // Latest daily readings come straight from the NRCS AWDB REST API (CORS-enabled), fetched once
+  // per page load for all stations: snow water equivalent with its 1991-2020 daily median, and
+  // snow depth (NRCS publishes no normal for depth).
+  var AWDB_DATA_URL = 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data';
+  var snotel_stations = {};   // triplet -> {station, circle}
+  var snotel_readings;        // undefined: loading, null: failed, else triplet -> {WTEQ, SNWD}
+
+  function snotel_fmt_date(iso) {
+    var d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function snotel_tooltip_html(station, readings) {
+    var ft = station.elevationFt;
+    var html = '<div class="snotel-tip"><div class="snotel-tip-name">' + station.name + '</div>'
+      + '<div class="snotel-tip-id">SNOTEL ' + station.triplet + '</div>'
+      + '<div>Elevation: ' + (isNaN(ft) ? 'n/a' : Math.round(ft).toLocaleString('en-US') + ' ft ('
+        + Math.round(ft * 0.3048).toLocaleString('en-US') + ' m)') + '</div>';
+    if (readings === undefined) return html + '<div class="snotel-tip-note">Loading latest reading…</div></div>';
+    var r = readings && readings[station.triplet];
+    if (!r || (!r.WTEQ && !r.SNWD)) return html + '<div class="snotel-tip-note">No recent reading available</div></div>';
+    if (r.WTEQ) {
+      var swe = r.WTEQ, pct = '';
+      if (swe.median != null && swe.median > 0) pct = ' (' + Math.round(100 * swe.value / swe.median) + '% of normal)';
+      else if (swe.median === 0) pct = ' (normal: 0 ' + swe.unit + ')';
+      else pct = ' (no normal)';
+      html += '<div>SWE: <b>' + swe.value.toFixed(1) + ' ' + swe.unit + '</b>' + pct + '</div>';
+    }
+    if (r.SNWD) html += '<div>Snow depth: <b>' + Math.round(r.SNWD.value) + ' ' + r.SNWD.unit + '</b></div>';
+    var date = (r.WTEQ || r.SNWD).date;
+    return html + '<div class="snotel-tip-note">Reading of ' + snotel_fmt_date(date)
+      + ' · normal = 1991–2020 median</div></div>';
+  }
+
+  function fetch_snotel_readings() {
+    var triplets = Object.keys(snotel_stations);
+    if (!triplets.length) return;
+    var end = new Date(), begin = new Date();
+    begin.setDate(begin.getDate() - 10);
+    var url = AWDB_DATA_URL + '?stationTriplets=' + triplets.join(',')
+      + '&elements=WTEQ,SNWD&duration=DAILY&centralTendencyType=MEDIAN'
+      + '&beginDate=' + local_date_str(begin) + '&endDate=' + local_date_str(end);
+    fetch(url).then(function(res) {
+      if (!res.ok) throw new Error('AWDB HTTP ' + res.status);
+      return res.json();
+    }).then(function(stations) {
+      var readings = {};
+      stations.forEach(function(st) {
+        var latest = {};
+        (st.data || []).forEach(function(series) {
+          var code = series.stationElement.elementCode;
+          var values = (series.values || []).filter(function(v) { return v.value != null; });
+          if (!values.length) return;
+          var v = values[values.length - 1];
+          latest[code] = { value: v.value, median: v.median, date: v.date,
+                           unit: series.stationElement.storedUnitCode || '' };
+        });
+        readings[st.stationTriplet] = latest;
+      });
+      snotel_readings = readings;
+    }).catch(function(err) {
+      console.warn('SNOTEL readings unavailable:', err);
+      snotel_readings = null;
+    }).finally(function() {
+      // Update any tooltip that is open right now.
+      Object.values(snotel_stations).forEach(function(s) {
+        if (s.circle.isTooltipOpen()) s.circle.setTooltipContent(snotel_tooltip_html(s.station, snotel_readings));
+      });
+    });
+  }
+
   function define_overlays(){
     SNOTEL = L.layerGroup();
     SNOTEL._leaflet_id = SNOTELCustomID; 
@@ -465,6 +537,7 @@ function addContour(watershedGeoJSONFile, ws) {
         complete: function(results) {
         var data = results.data;
         data.forEach(function(row) {
+            if (!row['Station Id']) return;   // trailing blank line
             // Extract latitude, longitude, and station ID
             var lat = parseFloat(row.Latitude);
             var lng = parseFloat(row.Longitude);
@@ -484,19 +557,23 @@ function addContour(watershedGeoJSONFile, ws) {
             
     
     
-            var popup = L.popup();
-    
-            var photoImg = '<img src="data/SNOTEL/output_image.png" height="150px" width="150px"/>';
-    
-                // popup.setContent("<center> Station Id: " +row['Station Id']
-                // +" </center></br><center>" +row['Station Name']+"</center></br>"+photoImg);
-                // circle.bindTooltip("<center>Station Id: "  +stationId+" </center>" + "</br>"+ photoImg);
-                circle.bindTooltip("<center> Station Id: " +row['Station Id'] + " (" + row['Latitude']+","+row['Longitude']+")"
-                +" </center><center> Name: " +row['Station Name']+"</center><center> Elevation: "+row['Elevation']+"</center></br><center>"+photoImg, {
-                    pane: 'bubbles',
-                    autoPan: false
-                });
-    
+            var station = {
+              id: row['Station Id'],
+              triplet: row['Station Id'] + ':AZ:SNTL',
+              name: row['Station Name'],
+              elevationFt: parseFloat(row['Elevation'])
+            };
+            snotel_stations[station.triplet] = { station: station, circle: circle };
+            circle.bindTooltip(snotel_tooltip_html(station, null), {
+                pane: 'bubbles',
+                autoPan: false,
+                className: 'snotel-tooltip'
+            });
+            // Refresh with the latest readings each time the tooltip opens (they arrive asynchronously).
+            circle.on('tooltipopen', function() {
+              circle.setTooltipContent(snotel_tooltip_html(station, snotel_readings));
+            });
+
             circle.addTo(SNOTEL);
         
     
@@ -516,6 +593,7 @@ function addContour(watershedGeoJSONFile, ws) {
             // Add station ID to hashmap
             // stationHashMap[stationId] = circle;
         });
+        fetch_snotel_readings();
         }
     });
   
