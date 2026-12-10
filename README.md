@@ -2,6 +2,9 @@
 
 A snow coverage visualization platform built using HTML, CSS and leaflet.js. 
 
+**Live site:** https://asu-chi-snowviz.s3.us-west-2.amazonaws.com/app/index.html
+(also served at https://dcg3uylmxdaod.cloudfront.net/)
+
 Basemaps includes streets, terrain, topographic and Planet Labs bi-weekly imagery.
 
 Snowmaps includes SNODAS DEPTH and SWANN SWE.
