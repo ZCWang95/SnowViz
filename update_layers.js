@@ -20,11 +20,7 @@ function update_basemaps(date){
   
     // console.log('date',date);
     daily_label = formatDateRange(date);
-    date = date.replace(/-/g, '');
-    ps_daily_url = DATA_BASE_URL + '/planet_daily/'+date+'/{z}/{x}/{y}.png';
-    // ps_daily_url = 'svr_tile_test/{z}/{x}/{y}.png';
-    console.log(ps_daily_url);
-    ps_daily.setUrl(ps_daily_url);
+    set_ps_daily_date(date);
     ps_daily.name = 'PlanetScope';
     if(!('PlanetScope' in active_layers))
       active_layers['PlanetScope'] = false;
