@@ -56,31 +56,76 @@ function generateBiweeklyEndDates() {
 // Call the function
 availDatesPlanet = generateBiweeklyEndDates();
 console.log(availDatesPlanet);
-var ps_daily_map;
+// PS Daily tiles come from the main AOI (data/planet_daily/<YYYYMMDD>/, dates in data/ps_daily.txt)
+// and from each named AOI listed in data/aoi/index.json
+// (data/planet_daily/<name>/<YYYYMMDD>/, dates in data/planet_daily/<name>/ps_daily.txt).
+// See https://github.com/ZCWang95/cloud-tile-service#running-a-date-for-any-aoi
+var ps_daily_sources = {};   // 'YYYY-MM-DD' -> [{name, prefix, bounds}]
+function fetchText(url) {
+  var text = null;
+  $.ajax({ url: url, dataType: 'text', async: false, cache: false,
+    success: function(data) { text = data; },
+    error: function(xhr) { console.warn('Not loaded (' + xhr.status + '): ' + url); } });
+  return text;
+}
 function fetchDatesList_ps_daily() {
-  $.ajax({
-      url: DATA_BASE_URL + '/ps_daily.txt',
-      dataType: 'text',
-      async: false,
-      cache: false,
-      success: function(data) {
-          // Split the data into an array of dates
-          ps_date = data.split('\n').filter(Boolean); // Remove empty elements
-
-          // Print the list of dates
-          // console.log("Dates List:");
-          // availDates.forEach(function(date) {
-          //     console.log(date);
-          // });
-          // console.log('re');
-          // You can now use availDates as needed in your JavaScript code
-      },
-      error: function(xhr, status, error) {
-          console.error('Error loading file:', error);
-      }
+  var sources = [{ name: 'main', prefix: DATA_BASE_URL + '/planet_daily', bounds: null,
+                   dates_url: DATA_BASE_URL + '/ps_daily.txt' }];
+  var index = fetchText(DATA_BASE_URL + '/aoi/index.json');
+  if (index) {
+    try {
+      JSON.parse(index).forEach(function(aoi) {
+        var b = aoi.bbox;   // [west, south, east, north]
+        sources.push({ name: aoi.name, prefix: DATA_BASE_URL + '/planet_daily/' + aoi.name,
+                       bounds: b ? L.latLngBounds([b[1], b[0]], [b[3], b[2]]) : null,
+                       dates_url: DATA_BASE_URL + '/planet_daily/' + aoi.name + '/ps_daily.txt' });
+      });
+    } catch (e) { console.warn('Bad AOI index', e); }
+  }
+  ps_daily_sources = {};
+  sources.forEach(function(src) {
+    var text = fetchText(src.dates_url);
+    if (!text) return;
+    text.split('\n').map(function(d) { return d.trim(); }).filter(Boolean).forEach(function(d) {
+      (ps_daily_sources[d] = ps_daily_sources[d] || []).push(src);
+    });
   });
+  ps_date = Object.keys(ps_daily_sources).sort();
+  console.log('PS Daily dates:', ps_date.length, 'latest:', ps_date[ps_date.length - 1]);
 }
 fetchDatesList_ps_daily();
+
+// Latest date in a list of 'YYYY-MM-DD' strings, or null.
+function latest_date(dates) {
+  return dates && dates.length ? dates.slice().sort()[dates.length - 1] : null;
+}
+// 'YYYY-MM-DD' in local time (toISOString() would shift the day for timezones east of UTC).
+function local_date_str(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+// Extent of the named AOIs that have tiles for a date (null if none, or only the main AOI).
+function ps_daily_bounds(date) {
+  var bounds = null;
+  (ps_daily_sources[date] || []).forEach(function(src) {
+    if (src.bounds) bounds = bounds ? bounds.extend(src.bounds) : L.latLngBounds(src.bounds.getSouthWest(), src.bounds.getNorthEast());
+  });
+  return bounds;
+}
+// Fill the PS Daily layer group with one tile layer per AOI that has tiles for the date, plus an
+// outline of each named AOI so small areas can be found on the map.
+function set_ps_daily_date(date) {
+  ps_daily.clearLayers();
+  var yyyymmdd = date.replace(/-/g, '');
+  (ps_daily_sources[date] || []).forEach(function(src) {
+    var options = { tms: true, minNativeZoom: 8, maxNativeZoom: 15, maxZoom: 22 };
+    if (src.bounds) options.bounds = src.bounds.pad(0.05);
+    ps_daily.addLayer(L.tileLayer(src.prefix + '/' + yyyymmdd + '/{z}/{x}/{y}.png', options));
+    if (src.bounds) {
+      ps_daily.addLayer(L.rectangle(src.bounds, { color: '#ffd400', weight: 1.5, dashArray: '4 3',
+                                                  fill: false, interactive: false }));
+    }
+  });
+}
 // console.log(ps_daily_map);
 
 function fetchDatesList_asu_snow() {
@@ -182,23 +227,8 @@ async function define_basemaps(date){
     // ps_daily_url = ps_daily_map[date];
     // date = "2024-01-08";
     daily_label = formatDateRange(date);
-    date = date.replace(/-/g, '');
-    // date = "20240108"
-    ps_daily_url = DATA_BASE_URL + '/planet_daily/'+date+'/{z}/{x}/{y}.png';
-    // ps_daily_url = '/Users/kakashi/Desktop/PlanetViz/svr_tile_test/{z}/{x}/{y}.png';
-
-    // ps_daily = L.tileLayer(ps_daily_url, {
-    //   minNativeZoom: 8,
-    //   maxNativeZoom: 15,
-    //   attribution: 'Imagery &copy; <a href="https://www.planet.com/">2023 Planet Labs PBC</a> contributors'
-    // });
-    ps_daily = L.tileLayer(ps_daily_url, {
-      tms: true,
-      // attribution: 'Imagery &copy; <a href="https://www.planet.com/">2023 Planet Labs PBC</a> contributors',
-      minNativeZoom: 0,
-      maxNativeZoom: 23,
-      // nativeZooms: [2, 7]
-    });
+    ps_daily = L.layerGroup();
+    set_ps_daily_date(date);
     ps_daily.name = 'PlanetScope';
     if(!('PlanetScope' in active_layers))
       active_layers['PlanetScope'] = false;

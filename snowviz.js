@@ -311,11 +311,18 @@ map.on('baselayerchange', function(e) {
       // legend_ps_daily = legends2(map,"Jan 08, 2024",'daily');
       // map.setZoom(8);
       init = true;
-      
-      updateSnowLayers("2024-01-08");
-
-      $("#datepicker").datepicker("setDate", new Date(2024,0,8));
-      map.setZoom(8);
+      var latest = latest_date(ps_date);
+      if (latest) {
+        // Rebuild the layers after the layer control has finished handling this click;
+        // rebuilding it from inside its own click handler leaves the handler with no map.
+        setTimeout(function() {
+          updateSnowLayers(latest);
+          $("#datepicker").datepicker("setDate", latest);
+          show_ps_daily_area(latest, true);
+        }, 0);
+      } else {
+        console.warn('No processed PS Daily dates yet');
+      }
 
     }
   }
@@ -461,8 +468,7 @@ function unavailable(date) {
   
   // console.log('reac');
   if(active_layers['asu_snow']==true){
-    const dateObj = new Date(date);
-    const formattedDateStr = dateObj.toISOString().split('T')[0];
+    const formattedDateStr = local_date_str(date);
     if ($.inArray(formattedDateStr, asu_snow_date) != -1) {
         return [true, ""];
     } else {
@@ -471,8 +477,7 @@ function unavailable(date) {
 
   }
   if(active_layers['PlanetScope']==true){
-    const dateObj = new Date(date);
-    const formattedDateStr = dateObj.toISOString().split('T')[0];
+    const formattedDateStr = local_date_str(date);
     if ($.inArray(formattedDateStr, ps_date) != -1) {
         return [true, ""];
     } else {
@@ -527,13 +532,16 @@ $(function() {
     dateFormat: 'yy-mm-dd',
     changeMonth: true,
       changeYear: true,
-      maxDate:new Date().toISOString().split('T')[0],
+      maxDate: new Date(),
+      // Open on the month of the latest processed PS Daily date.
+      defaultDate: latest_date(ps_date) ? new Date(latest_date(ps_date) + 'T00:00:00') : null,
       
     beforeShowDay: unavailable,
     onSelect: function(dateText) {
       // Call the function to update SWE and Depth layers based on the selected date
       // console.log('asdas',dateText);
       updateSnowLayers(dateText);
+      if (active_layers['PlanetScope'] == true) show_ps_daily_area(dateText, false);
       setTimeout(() => {
         // $("#datepicker").datepicker("setDate", today);
         $(this).datepicker("show");
@@ -548,3 +556,21 @@ $(function() {
 
 
 
+
+// Move the map to the named AOIs that have PS Daily tiles for a date: always when `always`,
+// otherwise only if none of them is in view. Dates of the main AOI keep the old zoom-8 view.
+function show_ps_daily_area(date, always) {
+  var bounds = ps_daily_bounds(date);
+  if (!bounds) {
+    if (always) map.setZoom(8);
+    return;
+  }
+  if (always || !map.getBounds().intersects(bounds)) {
+    map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 14, duration: 1.2 });
+  }
+}
+
+// Redraw the calendar when the active layer changes, so its available days match the layer.
+map.on('baselayerchange overlayadd overlayremove', function() {
+  setTimeout(function() { $("#datepicker").datepicker("refresh"); }, 0);
+});
