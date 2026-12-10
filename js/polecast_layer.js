@@ -39,6 +39,7 @@ function polecast_panel() {
     + '<div class="pcp-legend"><span class="pcp-l-obs"></span>Observed (manual)'
     + '<span class="pcp-l-pred"></span>PoleCast<span class="pcp-l-mark"></span>Current image</div>'
     + '<div class="pcp-stats"></div>'
+    + '<div class="pcp-basis"></div>'
     + '<a class="pcp-link" target="_blank" rel="noopener">Open in PoleCast →</a>'
     + '<div class="pcp-credit">Imagery and reference depths: NASA SnowEx20 via NSIDC '
     + '(<a href="https://doi.org/10.5067/P3D1QRH7O8X5" target="_blank" rel="noopener">imagery</a>, '
@@ -69,6 +70,8 @@ function open_polecast_panel(props) {
     + '<div><b>' + props.n_images + '</b>Images</div>'
     + '<div><b>' + props.mae_cm.toFixed(2) + ' cm</b>MAE</div>'
     + '<div><b>' + props.r2.toFixed(4) + '</b>R²</div>';
+  el.querySelector('.pcp-basis').textContent = props.metrics_basis
+    ? 'MAE and R² over ' + props.n_eval + ' images: ' + props.metrics_basis + '.' : '';
   el.querySelector('.pcp-link').href = POLECAST_ORIGIN + '/cameras/' + encodeURIComponent(props.id);
   draw_polecast_chart();
   show_polecast_image();
