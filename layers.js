@@ -123,27 +123,43 @@ function set_ps_daily_date(date) {
 }
 // console.log(ps_daily_map);
 
+// Snow cover (SnowSeg UNet, written by cloud-tile-service) follows the PS Daily layout:
+// main AOI in data/asu_snow/<YYYYMMDD>/ (dates in data/asu_snow_dates.txt), each named AOI in
+// data/asu_snow/<name>/<YYYYMMDD>/ (dates in data/asu_snow/<name>/asu_snow_dates.txt).
+var asu_snow_sources = {};   // 'YYYY-MM-DD' -> [{name, prefix, bounds}]
 function fetchDatesList_asu_snow() {
-  $.ajax({
-      url: DATA_BASE_URL + '/asu_snow_dates.txt',
-      dataType: 'text',
-      async: false,
-      cache: false,
-      success: function(data) {
-          // Split the data into an array of dates
-          asu_snow_date = data.split('\n').filter(Boolean); // Remove empty elements
-
-          // Print the list of dates
-          // console.log("Dates List:");
-          // availDates.forEach(function(date) {
-          //     console.log(date);
-          // });
-          // console.log('re');
-          // You can now use availDates as needed in your JavaScript code
-      },
-      error: function(xhr, status, error) {
-          console.error('Error loading file:', error);
-      }
+  var sources = [{ name: 'main', prefix: DATA_BASE_URL + '/asu_snow', bounds: null,
+                   dates_url: DATA_BASE_URL + '/asu_snow_dates.txt' }];
+  var index = fetchText(DATA_BASE_URL + '/aoi/index.json');
+  if (index) {
+    try {
+      JSON.parse(index).forEach(function(aoi) {
+        var b = aoi.bbox;   // [west, south, east, north]
+        sources.push({ name: aoi.name, prefix: DATA_BASE_URL + '/asu_snow/' + aoi.name,
+                       bounds: b ? L.latLngBounds([b[1], b[0]], [b[3], b[2]]) : null,
+                       dates_url: DATA_BASE_URL + '/asu_snow/' + aoi.name + '/asu_snow_dates.txt' });
+      });
+    } catch (e) { console.warn('Bad AOI index', e); }
+  }
+  asu_snow_sources = {};
+  sources.forEach(function(src) {
+    var text = fetchText(src.dates_url);
+    if (!text) return;
+    text.split('\n').map(function(d) { return d.trim(); }).filter(Boolean).forEach(function(d) {
+      (asu_snow_sources[d] = asu_snow_sources[d] || []).push(src);
+    });
+  });
+  asu_snow_date = Object.keys(asu_snow_sources).sort();
+  console.log('Snow cover dates:', asu_snow_date.length, 'latest:', asu_snow_date[asu_snow_date.length - 1]);
+}
+// Fill the snow cover layer group with one tile layer per AOI that has snow cover for the date.
+function set_asu_snow_date(date) {
+  asu_snow.clearLayers();
+  var yyyymmdd = date.replace(/-/g, '');
+  (asu_snow_sources[date] || []).forEach(function(src) {
+    var options = { tms: true, opacity: 0.6, minNativeZoom: 8, maxNativeZoom: 15, maxZoom: 22 };
+    if (src.bounds) options.bounds = src.bounds.pad(0.05);
+    asu_snow.addLayer(L.tileLayer(src.prefix + '/' + yyyymmdd + '/{z}/{x}/{y}.png', options));
   });
 }
 fetchDatesList_asu_snow();
@@ -231,6 +247,7 @@ async function define_basemaps(date){
   }
   
   function define_snowmaps(date){
+    var date_iso = date;   // 'YYYY-MM-DD' (date itself loses its dashes below)
     
     if(date ==null){
       swe_url = 'data/SNODAS/img100_swe_2/{z}/{x}/{y}.png';
@@ -265,20 +282,8 @@ async function define_basemaps(date){
     if(!('DEPTH' in active_layers))
       active_layers['DEPTH'] = false;
 
-    // asu_snow_url = 'data/asu_snow/'+date+'/{z}/{x}/{y}.png';
-    asu_snow_url = DATA_BASE_URL + '/asu_snow/' + date + '/{z}/{x}/{y}.png';
-
-    // asu_snow_url = 'data/preds/snow_pred/{z}/{x}/{y}.png';
-    asu_snow = L.tileLayer(asu_snow_url, {
-      tms: true,
-      attribution: 'Shrey Malvi',
-      minNativeZoom:0,
-      opacity:0.6,
-
-      // maxZoom: 20,
-      maxNativeZoom: 23,
-      // nativeZooms: [2, 20]
-    });
+    asu_snow = L.layerGroup();
+    if (date_iso) set_asu_snow_date(date_iso);
     asu_snow.name = 'asu_snow';
     if(!('asu_snow' in active_layers))
       active_layers['asu_snow'] = false;

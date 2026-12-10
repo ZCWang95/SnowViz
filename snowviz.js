@@ -388,9 +388,21 @@ map.on('overlayadd', function(e) {
   if(e.layer.name=='asu_snow'){
     if(init_snow==false){
       init_snow = true;
-      updateSnowLayers("2022-12-15");
-      $("#datepicker").datepicker("setDate", new Date(2022,11,15));
-      map.setZoom(10);
+      // Stay on the selected day if it has snow cover; otherwise go to the latest day that does
+      // and fly to the AOIs it covers. Deferred like PS Daily: rebuilding the layers inside the
+      // layer control's own click handler leaves the handler with no map.
+      var picked = $("#datepicker").datepicker("getDate");
+      var picked_str = picked ? local_date_str(picked) : null;
+      var target = (picked_str && asu_snow_sources[picked_str]) ? picked_str : latest_date(asu_snow_date);
+      if (target) {
+        setTimeout(function() {
+          updateSnowLayers(target);
+          $("#datepicker").datepicker("setDate", target);
+          show_asu_snow_area(target);
+        }, 0);
+      } else {
+        console.warn('No snow cover dates yet');
+      }
     }
   }
   if(e.layer.name=='SWE'){
@@ -577,6 +589,18 @@ function show_ps_daily_area(date) {
   var bounds = ps_daily_bounds(date);
   if (!bounds) {
     map.setZoom(8);
+    return;
+  }
+  map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 14, duration: 1.2 });
+}
+
+function show_asu_snow_area(date) {
+  var bounds = null;
+  (asu_snow_sources[date] || []).forEach(function(src) {
+    if (src.bounds) bounds = bounds ? bounds.extend(src.bounds) : L.latLngBounds(src.bounds.getSouthWest(), src.bounds.getNorthEast());
+  });
+  if (!bounds) {
+    map.setZoom(10);
     return;
   }
   map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 14, duration: 1.2 });
