@@ -34,6 +34,10 @@ var currentYear = currentDate.getFullYear();
 define_basemaps(new Date().toISOString().split('T')[0]);
 define_snowmaps(new Date().toISOString().split('T')[0]);
 var base_layer;
+// Default basemap mosaic; its legend is built from these dates so the two can't drift apart.
+var BASE_MOSAIC_START = '2025-08-04', BASE_MOSAIC_END = '2025-08-18';
+function fmt_mosaic_day(s) { return new Date(s + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }); }
+var BASE_MOSAIC_LABEL = fmt_mosaic_day(BASE_MOSAIC_START) + ' to ' + fmt_mosaic_day(BASE_MOSAIC_END);
 
 // base_layer = L.tileLayer(PLANET_TILES_URL + '/global_monthly_'+currentYear+'_'+(currentDate.getMonth()).toString().padStart(2, '0')+'_mosaic/gmap/{z}/{x}/{y}.png', {
 //   minNativeZoom: 0,
@@ -42,10 +46,10 @@ var base_layer;
 //   className: 'blurred-tile' // Add the CSS class here
 
 // });
-base_layer = L.tileLayer(PLANET_TILES_URL + '/ps_biweekly_visual_subscription_2025-08-04_2025-08-18_mosaic/gmap/{z}/{x}/{y}.png', {
+base_layer = L.tileLayer(PLANET_TILES_URL + '/ps_biweekly_visual_subscription_' + BASE_MOSAIC_START + '_' + BASE_MOSAIC_END + '_mosaic/gmap/{z}/{x}/{y}.png', {
   minNativeZoom: 0,
   maxNativeZoom: 23,
-  attribution: 'Imagery &copy; <a href="https://www.planet.com/">2023 Planet Labs PBC</a> contributors',
+  attribution: 'Imagery &copy; <a href="https://www.planet.com/">Planet Labs PBC</a>',
   className: 'blurred-tile' // Add the CSS class here
 
 });
@@ -104,7 +108,7 @@ const monthName = (monthNumber) => new Date(currentYear, monthNumber - 1).toLoca
 const monthNameFor = monthName(currentMonth); // Output: "Aug"
 console.log(monthNameFor);
 // var base_layer_legend =legends2(map,monthNameFor+' '+currentYear,'monthly');
-var base_layer_legend =legends2(map,'Jan 23, 2023 to Feb 05, 2023','biweekly');
+var base_layer_legend =legends2(map,BASE_MOSAIC_LABEL,'biweekly');
 
 base_layer_legend.addTo(map);
 
@@ -202,7 +206,7 @@ if (tileLayerContainer) {
   map.removeControl(legend_ps_daily);
   map.removeControl(base_layer_legend);
   // base_layer_legend =legends2(map,monthNameFor+' '+currentYear,'monthly');
-  base_layer_legend =legends2(map,'Jan 23, 2023 to Feb 05, 2023','biweekly');
+  base_layer_legend =legends2(map,BASE_MOSAIC_LABEL,'biweekly');
 
   
 

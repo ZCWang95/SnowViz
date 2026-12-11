@@ -12,17 +12,12 @@ var polecast_bounds = null;
 var polecast_series = null;    // { site: { series: [[t, obs, pred]], images: [{f, t, q, c, obs, pred}] } }
 var polecast_state = null;     // { props, data, idx }
 
-// Satellite context for the camera date. PS Bi-Weekly mosaics start in Dec 2022, so for the SnowEx20
-// record (WY2020) we use Planet's global monthly mosaics, served by the same /planet-tiles proxy.
-// The mosaic follows the image shown in the panel; it only loads tiles around Grand Mesa.
-var polecast_sat = L.tileLayer('', {
-  minNativeZoom: 0, maxNativeZoom: 18, zIndex: 5,
-  bounds: L.latLngBounds([[38.90, -108.40], [39.22, -107.70]]),
-  attribution: 'Imagery &copy; <a href="https://www.planet.com/">Planet Labs PBC</a>'
-});
-var polecast_sat_month = null;
+// While the camera panel is open, the map shows only our own PlanetScope daily scenes (below) over the
+// grey hillshade: Planet's own basemaps (PS Bi-Weekly, global monthly) are taken off, because their
+// dates don't match the camera image. The previous basemap and its legend come back on close.
 var polecast_sat_on = true;
-function sat_mosaic_month(t) { return t.slice(0, 4) + '_' + t.slice(5, 7); }
+var polecast_saved_base = null;
+var polecast_legend = null;
 
 // PlanetScope daily scenes (3 m) for chosen sites and dates, processed by cloud-tile-service for a
 // named AOI (data/planet_daily/<aoi>/<YYYYMMDD>/, TMS). data/polecast/ps_daily_matches.json maps each
@@ -50,44 +45,61 @@ function fmt_day(day) {
   return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
 }
 
+function set_polecast_legend(text) {
+  if (polecast_legend) map.removeControl(polecast_legend);
+  polecast_legend = legends2(map, text, 'daily');
+  polecast_legend.addTo(map);
+}
+
+// Take Planet's basemaps and their legends off and put the hillshade under the panel's imagery.
+function polecast_basemap_on() {
+  if (polecast_saved_base) return;
+  var legends = [base_layer_legend, legend_ps, legend_ps_daily].filter(function(c) { return c && c._map; });
+  polecast_saved_base = { base: map.hasLayer(base_layer), hill: map.hasLayer(hillshade_layer), legends: legends };
+  legends.forEach(function(c) { map.removeControl(c); });
+  if (map.hasLayer(base_layer)) map.removeLayer(base_layer);
+  if (!map.hasLayer(hillshade_layer)) hillshade_layer.addTo(map);
+  hillshade_layer.bringToBack();
+}
+
+function polecast_basemap_off() {
+  var s = polecast_saved_base;
+  if (!s) return;
+  if (polecast_legend) { map.removeControl(polecast_legend); polecast_legend = null; }
+  if (!s.hill && map.hasLayer(hillshade_layer)) map.removeLayer(hillshade_layer);
+  if (s.base && !map.hasLayer(base_layer)) base_layer.addTo(map);
+  s.legends.forEach(function(c) { if (!c._map) c.addTo(map); });
+  polecast_saved_base = null;
+}
+
 function update_polecast_sat(t) {
   var el = polecast_panel();
   var day = t.slice(0, 10);
-  var month = sat_mosaic_month(t);
-  var d = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, 1);
-  var monthly = 'Planet monthly mosaic, ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
   var m = polecast_state ? polecast_psd_match(polecast_state.props.site, day) : undefined;
   var when = el.querySelector('.pcp-sat-when');
+  var off = m ? Math.round((new Date(m.date) - new Date(day)) / 86400000) : 0;
+  var rel = off === 0 ? 'same day as camera' : 'camera ' + (off > 0 ? '+' : '') + off + ' day' + (Math.abs(off) > 1 ? 's' : '');
   if (m) {
-    var off = Math.round((new Date(m.date) - new Date(day)) / 86400000);
-    when.textContent = 'PlanetScope daily (3 m), ' + fmt_day(m.date) + ' · '
-      + (off === 0 ? 'same day as camera' : 'camera ' + (off > 0 ? '+' : '') + off + ' day' + (Math.abs(off) > 1 ? 's' : ''))
-      + (m.cloud > 0.1 ? ' · some cloud' : '')
-      + (m.saturated ? ' · older PS2 sensor saturates over snow, so snow looks beige or pink' : '');
+    when.textContent = 'PlanetScope daily (3 m), ' + fmt_day(m.date) + ' · ' + rel
+      + (m.cloud > 0.1 ? ' · some cloud' : '');
   } else if (m === null) {
-    when.textContent = 'no clear PlanetScope scene within ±2 days; ' + monthly;
+    when.textContent = 'no clear PlanetScope scene within ±' + (polecast_psd_info.window_days || 2) + ' days of the camera';
   } else {
-    when.textContent = monthly;
+    when.textContent = 'no PlanetScope daily imagery processed for this site and date';
   }
-  if (!polecast_sat_on) {
-    [polecast_sat, polecast_psd].forEach(function(l) { if (map.hasLayer(l)) map.removeLayer(l); });
+  polecast_basemap_on();
+  var show = polecast_sat_on && m;
+  set_polecast_legend(show ? fmt_day(m.date) + '<br>' + rel : 'None for ' + fmt_day(day));
+  if (!show) {
+    if (map.hasLayer(polecast_psd)) map.removeLayer(polecast_psd);
     return;
   }
-  if (month !== polecast_sat_month) {
-    polecast_sat.setUrl(PLANET_TILES_URL + '/global_monthly_' + month + '_mosaic/gmap/{z}/{x}/{y}.png');
-    polecast_sat_month = month;
+  if (m.date !== polecast_psd_date) {
+    polecast_psd.setUrl(DATA_BASE_URL + '/planet_daily/' + polecast_psd_info.aoi + '/'
+      + m.date.replace(/-/g, '') + '/{z}/{x}/{y}.png');
+    polecast_psd_date = m.date;
   }
-  if (!map.hasLayer(polecast_sat)) polecast_sat.addTo(map);
-  if (m) {
-    if (m.date !== polecast_psd_date) {
-      polecast_psd.setUrl(DATA_BASE_URL + '/planet_daily/' + polecast_psd_info.aoi + '/'
-        + m.date.replace(/-/g, '') + '/{z}/{x}/{y}.png');
-      polecast_psd_date = m.date;
-    }
-    if (!map.hasLayer(polecast_psd)) polecast_psd.addTo(map);
-  } else if (map.hasLayer(polecast_psd)) {
-    map.removeLayer(polecast_psd);
-  }
+  if (!map.hasLayer(polecast_psd)) polecast_psd.addTo(map);
 }
 
 var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -180,7 +192,8 @@ function close_polecast_panel() {
   var el = document.getElementById('polecast-panel');
   if (el) el.classList.remove('open');
   polecast_state = null;
-  [polecast_sat, polecast_psd].forEach(function(l) { if (map.hasLayer(l)) map.removeLayer(l); });
+  if (map.hasLayer(polecast_psd)) map.removeLayer(polecast_psd);
+  polecast_basemap_off();
   POLECAST.eachLayer(function(m) { m.setStyle({ radius: 8, fillColor: '#7c3aed' }); });
 }
 

@@ -10,41 +10,34 @@
    -108.1616
   ]
  ],
+ "window_days": 2,
  "match": {
   "W1B": {
-   "2020-04-01": {
-    "date": "2020-04-01",
-    "cloud": 0.05,
-    "saturated": true
-   },
+   "2020-04-01": null,
    "2020-04-06": {
     "date": "2020-04-07",
     "cloud": 0
    },
    "2020-04-11": {
-    "date": "2020-04-12",
-    "cloud": 0.08,
-    "saturated": true
+    "date": "2020-04-09",
+    "cloud": 0.01
    },
-   "2020-04-16": {
-    "date": "2020-04-14",
-    "cloud": 0.12,
-    "saturated": true
+   "2020-04-16": null,
+   "2020-04-22": {
+    "date": "2020-04-22",
+    "cloud": 0.39
    },
-   "2020-04-22": null,
    "2020-04-27": {
     "date": "2020-04-28",
-    "cloud": 0.07,
-    "saturated": true
+    "cloud": 0
    },
    "2020-05-02": {
-    "date": "2020-05-03",
-    "cloud": 0.09,
-    "saturated": true
+    "date": "2020-04-28",
+    "cloud": 0
    },
    "2020-05-07": {
     "date": "2020-05-06",
-    "cloud": 0.08
+    "cloud": 0
    },
    "2020-05-12": {
     "date": "2020-05-10",
@@ -69,35 +62,31 @@
    }
   },
   "W3A": {
-   "2020-04-01": {
-    "date": "2020-04-01",
-    "cloud": 0.05,
-    "saturated": true
-   },
+   "2020-04-01": null,
    "2020-04-06": {
     "date": "2020-04-07",
     "cloud": 0
    },
    "2020-04-11": {
-    "date": "2020-04-12",
-    "cloud": 0.08,
-    "saturated": true
+    "date": "2020-04-09",
+    "cloud": 0.01
    },
    "2020-04-17": null,
-   "2020-04-22": null,
+   "2020-04-22": {
+    "date": "2020-04-22",
+    "cloud": 0.39
+   },
    "2020-04-27": {
     "date": "2020-04-28",
-    "cloud": 0.07,
-    "saturated": true
+    "cloud": 0
    },
    "2020-05-02": {
-    "date": "2020-05-03",
-    "cloud": 0.09,
-    "saturated": true
+    "date": "2020-04-28",
+    "cloud": 0
    },
    "2020-05-07": {
     "date": "2020-05-06",
-    "cloud": 0.08
+    "cloud": 0
    },
    "2020-05-12": {
     "date": "2020-05-10",
@@ -121,6 +110,5 @@
     "cloud": 0
    }
   }
- },
- "note": "saturated: older PlanetScope Dove Classic (PS2) scenes saturate over bright snow, so snow shows as beige or pink."
+ }
 }
