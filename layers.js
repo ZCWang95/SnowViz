@@ -265,7 +265,7 @@ async function define_basemaps(date){
       tms: true,
       attribution: 'Shrey Malvi',
       // maxZoom: 12
-      maxNativeZoom: 7,
+      maxNativeZoom: 10,   // SWANN tiles go to z10 (nearest), so 1-km cells stay crisp
       // nativeZooms: [2, 7]
     });
     SWE.name = 'SWE';
