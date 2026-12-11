@@ -144,7 +144,7 @@ var SnowMaps = [
       layers    : {
         "No Layer":L.tileLayer(''),
         // "SNODAS DEPTH": DEPTH,
-      "SWE (1-km): Simulated SWE from the SWANN system": SWE,
+      "SWE (1-km) from SWANN": SWE,
       "Snow Cover (3-m): Daily snow cover derived - PS imagery": asu_snow,
      
       }
@@ -234,7 +234,7 @@ if (tileLayerContainer) {
       layers    : {
         "No Layer":L.tileLayer(''),
         // "SNODAS DEPTH": DEPTH,
-      "SWE (1-km): Simulated SWE from the SWANN system": SWE,
+      "SWE (1-km) from SWANN": SWE,
       "Snow Cover (3-m): Daily snow cover derived - PS imagery": asu_snow,
      
       }
