@@ -155,7 +155,7 @@ var SnowMaps = [
       exclusive: false,
       layers    : {
         "SNOTELs":SNOTEL,
-        "PoleCast Cameras (Grand Mesa, CO)":POLECAST,
+        "Snow Pole Cameras (Grand Mesa, CO)":POLECAST,
         // "WB_HU2":WB_HU2,
         // "WB_HU4":WB_HU4,
         "Watersheds HUC8":WB_HU8,
@@ -246,7 +246,7 @@ if (tileLayerContainer) {
       layers    : {
         
         "SNOTELs":SNOTEL,
-        "PoleCast Cameras (Grand Mesa, CO)":POLECAST,
+        "Snow Pole Cameras (Grand Mesa, CO)":POLECAST,
         // "WB_HU2":WB_HU2,
         // "WB_HU4":WB_HU4,
         // "WB_HU6":WB_HU6,

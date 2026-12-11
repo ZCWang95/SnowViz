@@ -12,13 +12,94 @@ var polecast_bounds = null;
 var polecast_series = null;    // { site: { series: [[t, obs, pred]], images: [{f, t, q, c, obs, pred}] } }
 var polecast_state = null;     // { props, data, idx }
 
+// Satellite context for the camera date. PS Bi-Weekly mosaics start in Dec 2022, so for the SnowEx20
+// record (WY2020) we use Planet's global monthly mosaics, served by the same /planet-tiles proxy.
+// The mosaic follows the image shown in the panel; it only loads tiles around Grand Mesa.
+var polecast_sat = L.tileLayer('', {
+  minNativeZoom: 0, maxNativeZoom: 18, zIndex: 5,
+  bounds: L.latLngBounds([[38.90, -108.40], [39.22, -107.70]]),
+  attribution: 'Imagery &copy; <a href="https://www.planet.com/">Planet Labs PBC</a>'
+});
+var polecast_sat_month = null;
+var polecast_sat_on = true;
+function sat_mosaic_month(t) { return t.slice(0, 4) + '_' + t.slice(5, 7); }
+
+// PlanetScope daily scenes (3 m) for chosen sites and dates, processed by cloud-tile-service for a
+// named AOI (data/planet_daily/<aoi>/<YYYYMMDD>/, TMS). data/polecast/ps_daily_matches.json maps each
+// camera date to the scene date picked for it: same day if clear, else within +/-2 days, or null when
+// there is no clear scene in that window.
+var polecast_psd_info = null;
+var polecast_psd = L.tileLayer('', { tms: true, minNativeZoom: 8, maxNativeZoom: 15, maxZoom: 22, zIndex: 6,
+  attribution: 'PlanetScope &copy; <a href="https://www.planet.com/">Planet Labs PBC</a>' });
+var polecast_psd_date = null;
+fetch('data/polecast/ps_daily_matches.json')
+  .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function(d) {
+    polecast_psd_info = d;
+    polecast_psd.options.bounds = L.latLngBounds(d.bounds);
+  })
+  .catch(function(e) { console.warn('PlanetScope daily matches not loaded', e); });
+
+function polecast_psd_match(site, day) {
+  var m = polecast_psd_info && polecast_psd_info.match[site];
+  return m && (day in m) ? m[day] : undefined;   // undefined: not covered; null: no clear scene
+}
+
+function fmt_day(day) {
+  var d = new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10));
+  return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+}
+
+function update_polecast_sat(t) {
+  var el = polecast_panel();
+  var day = t.slice(0, 10);
+  var month = sat_mosaic_month(t);
+  var d = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, 1);
+  var monthly = 'Planet monthly mosaic, ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  var m = polecast_state ? polecast_psd_match(polecast_state.props.site, day) : undefined;
+  var when = el.querySelector('.pcp-sat-when');
+  if (m) {
+    var off = Math.round((new Date(m.date) - new Date(day)) / 86400000);
+    when.textContent = 'PlanetScope daily (3 m), ' + fmt_day(m.date) + ' · '
+      + (off === 0 ? 'same day as camera' : 'camera ' + (off > 0 ? '+' : '') + off + ' day' + (Math.abs(off) > 1 ? 's' : ''))
+      + (m.cloud > 0.1 ? ' · some cloud' : '')
+      + (m.saturated ? ' · older PS2 sensor saturates over snow, so snow looks beige or pink' : '');
+  } else if (m === null) {
+    when.textContent = 'no clear PlanetScope scene within ±2 days; ' + monthly;
+  } else {
+    when.textContent = monthly;
+  }
+  if (!polecast_sat_on) {
+    [polecast_sat, polecast_psd].forEach(function(l) { if (map.hasLayer(l)) map.removeLayer(l); });
+    return;
+  }
+  if (month !== polecast_sat_month) {
+    polecast_sat.setUrl(PLANET_TILES_URL + '/global_monthly_' + month + '_mosaic/gmap/{z}/{x}/{y}.png');
+    polecast_sat_month = month;
+  }
+  if (!map.hasLayer(polecast_sat)) polecast_sat.addTo(map);
+  if (m) {
+    if (m.date !== polecast_psd_date) {
+      polecast_psd.setUrl(DATA_BASE_URL + '/planet_daily/' + polecast_psd_info.aoi + '/'
+        + m.date.replace(/-/g, '') + '/{z}/{x}/{y}.png');
+      polecast_psd_date = m.date;
+    }
+    if (!map.hasLayer(polecast_psd)) polecast_psd.addTo(map);
+  } else if (map.hasLayer(polecast_psd)) {
+    map.removeLayer(polecast_psd);
+  }
+}
+
 var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function pc_time(s) { return new Date(s.replace(' ', 'T')).getTime(); }
 function pc_fmt_date(s) {
   var d = new Date(s.replace(' ', 'T'));
   return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + ' ' + s.slice(11, 16);
 }
-function pc_cm(v) { return v === null || v === undefined ? '--' : (+v).toFixed(1) + ' cm'; }
+// Display in US customary units; the data stay in cm.
+var CM_PER_IN = 2.54, FT_PER_M = 3.28084;
+function cm_to_in(v) { return v / CM_PER_IN; }
+function pc_in(v) { return v === null || v === undefined ? '--' : cm_to_in(+v).toFixed(1) + ' in'; }
 
 // ---- Panel ---------------------------------------------------------------------------------------
 function polecast_panel() {
@@ -34,13 +115,14 @@ function polecast_panel() {
     + '<div class="pcp-nav"><button type="button" class="pcp-prev">‹ Prev</button>'
     + '<div class="pcp-when"><div class="pcp-date"></div><div class="pcp-count"></div></div>'
     + '<button type="button" class="pcp-next">Next ›</button></div>'
+    + '<label class="pcp-sat"><input type="checkbox" class="pcp-sat-toggle" checked> '
+    + 'Satellite for this date: <b class="pcp-sat-when"></b></label>'
     + '<div class="pcp-chart-title">Snow depth, full season <span>click the chart to jump</span></div>'
     + '<svg class="pcp-chart" viewBox="0 0 340 170" preserveAspectRatio="none"></svg>'
-    + '<div class="pcp-legend"><span class="pcp-l-obs"></span>Observed (manual)'
-    + '<span class="pcp-l-pred"></span>PoleCast<span class="pcp-l-mark"></span>Current image</div>'
+    + '<div class="pcp-legend"><span class="pcp-l-obs"></span>Observed'
+    + '<span class="pcp-l-pred"></span>SAM3<span class="pcp-l-mark"></span>Current image</div>'
     + '<div class="pcp-stats"></div>'
     + '<div class="pcp-basis"></div>'
-    + '<a class="pcp-link" target="_blank" rel="noopener">Open in PoleCast →</a>'
     + '<div class="pcp-credit">Imagery and reference depths: NASA SnowEx20 via NSIDC '
     + '(<a href="https://doi.org/10.5067/P3D1QRH7O8X5" target="_blank" rel="noopener">imagery</a>, '
     + '<a href="https://doi.org/10.5067/14EU7OLF051V" target="_blank" rel="noopener">depths</a>). '
@@ -52,6 +134,10 @@ function polecast_panel() {
   el.querySelector('.pcp-prev').addEventListener('click', function() { polecast_step(-1); });
   el.querySelector('.pcp-next').addEventListener('click', function() { polecast_step(1); });
   el.querySelector('.pcp-chart').addEventListener('click', polecast_chart_click);
+  el.querySelector('.pcp-sat-toggle').addEventListener('change', function(e) {
+    polecast_sat_on = e.target.checked;
+    if (polecast_state) update_polecast_sat(polecast_state.data.images[polecast_state.idx].t);
+  });
   return el;
 }
 
@@ -64,15 +150,14 @@ function open_polecast_panel(props) {
   polecast_state = { props: props, data: data, idx: start >= 0 ? start : 0 };
   el.querySelector('.pcp-site').textContent = props.site;
   el.querySelector('.pcp-sub').textContent = props.study_area + ', ' + props.state
-    + (props.elevation_m ? ' · ' + Math.round(props.elevation_m) + ' m' : '')
+    + (props.elevation_m ? ' · ' + Math.round(props.elevation_m * FT_PER_M).toLocaleString('en-US') + ' ft' : '')
     + (props.land_cover ? ' · ' + props.land_cover : '');
   el.querySelector('.pcp-stats').innerHTML = ''
     + '<div><b>' + props.n_images + '</b>Images</div>'
-    + '<div><b>' + props.mae_cm.toFixed(2) + ' cm</b>MAE</div>'
+    + '<div><b>' + cm_to_in(props.mae_cm).toFixed(2) + ' in</b>MAE</div>'
     + '<div><b>' + props.r2.toFixed(4) + '</b>R²</div>';
   el.querySelector('.pcp-basis').textContent = props.metrics_basis
     ? 'MAE and R² over ' + props.n_eval + ' images: ' + props.metrics_basis + '.' : '';
-  el.querySelector('.pcp-link').href = POLECAST_ORIGIN + '/cameras/' + encodeURIComponent(props.id);
   draw_polecast_chart();
   show_polecast_image();
   el.classList.add('open');
@@ -95,6 +180,7 @@ function close_polecast_panel() {
   var el = document.getElementById('polecast-panel');
   if (el) el.classList.remove('open');
   polecast_state = null;
+  [polecast_sat, polecast_psd].forEach(function(l) { if (map.hasLayer(l)) map.removeLayer(l); });
   POLECAST.eachLayer(function(m) { m.setStyle({ radius: 8, fillColor: '#7c3aed' }); });
 }
 
@@ -115,13 +201,14 @@ function show_polecast_image() {
   q.textContent = (im.q === 'unknown' ? 'NOT RATED' : im.q.toUpperCase()) + (im.c && im.c !== 'normal' ? ': ' + im.c : '');
   q.className = 'pcp-q pcp-q-' + im.q;
   el.querySelector('.pcp-imgbox').className = 'pcp-imgbox pcp-b-' + im.q;
-  el.querySelector('.pcp-obs').textContent = 'Obs: ' + pc_cm(im.obs);
-  el.querySelector('.pcp-pred').textContent = 'PoleCast: ' + pc_cm(im.pred);
+  el.querySelector('.pcp-obs').textContent = 'Observed: ' + pc_in(im.obs);
+  el.querySelector('.pcp-pred').textContent = 'SAM3: ' + pc_in(im.pred);
   el.querySelector('.pcp-date').textContent = pc_fmt_date(im.t);
   el.querySelector('.pcp-count').textContent = (s.idx + 1) + ' / ' + imgs.length;
   el.querySelector('.pcp-prev').disabled = s.idx === 0;
   el.querySelector('.pcp-next').disabled = s.idx === imgs.length - 1;
   move_polecast_marker();
+  update_polecast_sat(im.t);
   // Warm the cache for the neighbours, so stepping feels instant.
   [s.idx - 1, s.idx + 1].forEach(function(i) {
     if (i >= 0 && i < imgs.length) (new Image()).src = POLECAST_ORIGIN + '/images/snex20/' + s.props.site + '/' + imgs[i].f;
@@ -136,13 +223,14 @@ function polecast_scales() {
   var times = s.data.series.map(function(p) { return pc_time(p[0]); })
     .concat(s.data.images.map(function(i) { return pc_time(i.t); }));
   var t0 = Math.min.apply(null, times), t1 = Math.max.apply(null, times);
-  var ymax = 0;
-  s.data.series.forEach(function(p) { ymax = Math.max(ymax, p[1] || 0, p[2] || 0); });
-  ymax = Math.max(50, Math.ceil(ymax * 1.1 / 50) * 50);
+  var ymax = 0;   // inches
+  s.data.series.forEach(function(p) { ymax = Math.max(ymax, cm_to_in(p[1] || 0), cm_to_in(p[2] || 0)); });
+  ymax = Math.max(20, Math.ceil(ymax * 1.1 / 20) * 20);
   return {
     t0: t0, t1: t1, ymax: ymax,
     x: function(t) { return C.l + (t - t0) / (t1 - t0) * (C.w - C.l - C.r); },
-    y: function(v) { return C.h - C.b - v / ymax * (C.h - C.t - C.b); },
+    y: function(v) { return C.h - C.b - v / ymax * (C.h - C.t - C.b); },   // v in inches
+    ycm: function(v) { return C.h - C.b - cm_to_in(v) / ymax * (C.h - C.t - C.b); },
     t: function(px) { return t0 + (px - C.l) / (C.w - C.l - C.r) * (t1 - t0); }
   };
 }
@@ -152,11 +240,11 @@ function draw_polecast_chart() {
   var svg = polecast_panel().querySelector('.pcp-chart');
   var parts = [];
   // y grid and labels
-  for (var v = 0; v <= sc.ymax; v += sc.ymax <= 100 ? 25 : 50) {
+  for (var v = 0; v <= sc.ymax; v += sc.ymax <= 40 ? 10 : 20) {
     parts.push('<line class="pcp-grid" x1="' + C.l + '" x2="' + (C.w - C.r) + '" y1="' + sc.y(v) + '" y2="' + sc.y(v) + '"/>');
     parts.push('<text class="pcp-axis" x="' + (C.l - 4) + '" y="' + (sc.y(v) + 3) + '" text-anchor="end">' + v + '</text>');
   }
-  parts.push('<text class="pcp-axis" x="2" y="' + (C.t + 6) + '">cm</text>');
+  parts.push('<text class="pcp-axis" x="2" y="' + (C.t + 6) + '">in</text>');
   // month ticks (label every other month to keep it readable)
   var d = new Date(sc.t0); d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
   for (var k = 0; d.getTime() <= sc.t1; k++, d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
@@ -166,7 +254,7 @@ function draw_polecast_chart() {
   }
   function path(col) {
     return s.data.series.filter(function(p) { return p[col] !== null; })
-      .map(function(p, i) { return (i ? 'L' : 'M') + sc.x(pc_time(p[0])).toFixed(1) + ' ' + sc.y(p[col]).toFixed(1); }).join('');
+      .map(function(p, i) { return (i ? 'L' : 'M') + sc.x(pc_time(p[0])).toFixed(1) + ' ' + sc.ycm(p[col]).toFixed(1); }).join('');
   }
   parts.push('<path class="pcp-line-obs" d="' + path(1) + '"/>');
   parts.push('<path class="pcp-line-pred" d="' + path(2) + '"/>');
@@ -192,7 +280,7 @@ function move_polecast_marker() {
   if (v === null || v === undefined) {   // no depth for this image: show the marker line only
     dot.setAttribute('cx', -10); dot.setAttribute('cy', -10);
   } else {
-    dot.setAttribute('cx', x); dot.setAttribute('cy', sc.y(v));
+    dot.setAttribute('cx', x); dot.setAttribute('cy', sc.ycm(v));
   }
 }
 
@@ -237,7 +325,7 @@ function load_polecast_sites() {
         },
         onEachFeature: function(feature, marker) {
           var p = feature.properties;
-          marker.bindTooltip(p.site + ' · MAE ' + p.mae_cm.toFixed(2) + ' cm · click for images', { direction: 'top' });
+          marker.bindTooltip(p.site + ' · MAE ' + cm_to_in(p.mae_cm).toFixed(2) + ' in · click for images', { direction: 'top' });
           marker.on('click', function() { open_polecast_panel(p); });
         }
       });
