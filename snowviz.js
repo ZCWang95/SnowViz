@@ -257,6 +257,12 @@ if (tileLayerContainer) {
       }
     }									
   ];	
+  // The layer control lists each group by Leaflet layer id. Give the new layers their ids in menu
+  // order before re-adding the active ones, or the active layer (e.g. Snow Cover) gets the lowest id
+  // and jumps above "No Layer" in the menu.
+  [baseMaps, SnowMaps].forEach(function(groups) {
+    groups.forEach(function(g) { Object.values(g.layers).forEach(function(l) { L.Util.stamp(l); }); });
+  });
   for (const [key, value] of Object.entries(baseMaps[0].layers)) {
     if(active_layers_copy[value.name]==true){
     value.addTo(map);  
