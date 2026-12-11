@@ -315,7 +315,7 @@ if (tileLayerContainer) {
   
   active_layers = active_layers_copy;
   control = L.Control.styledLayerControl(baseMaps, SnowMaps, options).addTo(map);
-  
+  split_date_changed(date);   // js/split_view.js
 
 }
 console.log('av',map);
@@ -564,6 +564,7 @@ else{
 
 $(function() {
   setup_zoom_tools();
+  setup_split_view();
   $("#datepicker").datepicker({
     dateFormat: 'yy-mm-dd',
     changeMonth: true,
@@ -656,7 +657,8 @@ function setup_zoom_tools() {
   var tools = document.createElement('div');
   tools.id = 'zoom-tools';
   tools.innerHTML =
-      '<button type="button" id="zoom-az">Zoom to Arizona</button>'
+      '<button type="button" id="split-toggle" aria-pressed="false" title="Compare two dates side by side">Split view</button>'
+    + '<button type="button" id="zoom-az">Zoom to Arizona</button>'
     + '<button type="button" id="zoom-upper-black">Zoom to Upper Black</button>'
     + '<button type="button" id="zoom-grand-mesa">Zoom to Grand Mesa</button>'
     + '<select id="zoom-snotel" aria-label="Zoom to a SNOTEL site"><option value="">Zoom to SNOTEL…</option></select>';

@@ -151,6 +151,38 @@
 }
 #zoom-tools > button:hover, #zoom-tools > select:hover { background: #f1f5fb; border-color: #8cb4e6; }
 
+/* Split view: two dates either side of a draggable divider (js/split_view.js) */
+#zoom-tools > #split-toggle { font-weight: 700; color: #1f5fa8; border-color: #8cb4e6; }
+#zoom-tools > #split-toggle[aria-pressed="true"] { background: #1f5fa8; border-color: #1f5fa8; color: #fff; }
+#split-divider[hidden], #split-bar[hidden] { display: none; }
+#split-divider {
+    position: absolute; top: 0; bottom: 0; width: 30px; margin-left: -15px; z-index: 900;
+    cursor: ew-resize; touch-action: none; outline: none;
+}
+#split-divider::before {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 13px; width: 4px;
+    background: #fff; box-shadow: 0 0 4px rgba(0, 0, 0, .6);
+}
+#split-divider span {
+    position: absolute; top: 50%; left: 0; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .5); color: #1f5fa8; font: 700 17px/28px Arial, sans-serif;
+    text-align: center;
+}
+#split-divider span::before { content: '\2039\00a0\203A'; }
+#split-divider:focus-visible span { outline: 3px solid #8cb4e6; }
+#split-bar {
+    position: absolute; top: 10px; left: calc(50% + 150px); transform: translateX(-50%); z-index: 1000;
+    display: flex; align-items: center; gap: 12px; white-space: nowrap;
+    background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); padding: 7px 12px;
+    font: 13px 'Ubuntu-Regular', Arial, sans-serif; color: #333; cursor: default;
+}
+#split-bar label { margin: 0; }
+#split-bar select, #split-bar button {
+    font: inherit; color: #333; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 4px 8px; cursor: pointer;
+}
+#split-bar button:hover, #split-bar select:hover { background: #f1f5fb; border-color: #8cb4e6; }
+@media (max-width: 900px) { #split-bar { left: auto; right: 10px; transform: none; flex-wrap: wrap; max-width: 60%; } }
+
 /* Grey hillshade under PS Daily: darkened so white snow stands out */
 .ps-hillshade { filter: brightness(0.28) contrast(1.3); }
 
@@ -321,6 +353,7 @@
 <script src="layers.js"></script>
 <script src="js/polecast_layer.js"></script>
 <script src="update_layers.js"></script>
+<script src="js/split_view.js"></script>
 <script src="snowviz.js"></script>
 
 
