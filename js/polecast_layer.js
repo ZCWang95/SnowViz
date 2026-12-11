@@ -62,7 +62,8 @@ function update_polecast_sat(t) {
     var off = Math.round((new Date(m.date) - new Date(day)) / 86400000);
     when.textContent = 'PlanetScope daily (3 m), ' + fmt_day(m.date) + ' · '
       + (off === 0 ? 'same day as camera' : 'camera ' + (off > 0 ? '+' : '') + off + ' day' + (Math.abs(off) > 1 ? 's' : ''))
-      + (m.cloud > 0.1 ? ' · some cloud' : '');
+      + (m.cloud > 0.1 ? ' · some cloud' : '')
+      + (m.saturated ? ' · older PS2 sensor saturates over snow, so snow looks beige or pink' : '');
   } else if (m === null) {
     when.textContent = 'no clear PlanetScope scene within ±2 days; ' + monthly;
   } else {
