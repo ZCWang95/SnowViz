@@ -55,17 +55,21 @@ function set_polecast_legend(text) {
 function polecast_basemap_on() {
   if (polecast_saved_base) return;
   var legends = [base_layer_legend, legend_ps, legend_ps_daily].filter(function(c) { return c && c._map; });
-  polecast_saved_base = { base: map.hasLayer(base_layer), hill: map.hasLayer(hillshade_layer), legends: legends };
+  polecast_saved_base = { base: map.hasLayer(base_layer), hill: map.hasLayer(hillshade_layer), legends: legends,
+                          hillZ: hillshade_layer.options.zIndex };
   legends.forEach(function(c) { map.removeControl(c); });
   if (map.hasLayer(base_layer)) map.removeLayer(base_layer);
   if (!map.hasLayer(hillshade_layer)) hillshade_layer.addTo(map);
-  hillshade_layer.bringToBack();
+  // The hillshade can carry a higher zIndex than our scenes (it sat at 10, over the scenes at 6);
+  // keep it underneath them, and under the roads.
+  hillshade_layer.setZIndex(1);
 }
 
 function polecast_basemap_off() {
   var s = polecast_saved_base;
   if (!s) return;
   if (polecast_legend) { map.removeControl(polecast_legend); polecast_legend = null; }
+  if (s.hillZ !== undefined) hillshade_layer.setZIndex(s.hillZ);
   if (!s.hill && map.hasLayer(hillshade_layer)) map.removeLayer(hillshade_layer);
   if (s.base && !map.hasLayer(base_layer)) base_layer.addTo(map);
   s.legends.forEach(function(c) { if (!c._map) c.addTo(map); });
