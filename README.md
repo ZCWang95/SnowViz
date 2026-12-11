@@ -11,6 +11,14 @@ Snowmaps includes SNODAS DEPTH and SWANN SWE.
 
 Overlay includes SNOTEL station locations and watershed boundary at HU2-8.
 
+## Split view
+
+**Split view**, beside the calendar, compares two dates on one map: the left date on one side of a draggable
+divider and the right date on the other. Pick the dates in the bar at the top; the lists show the dates with
+imagery in the current view. The right date is also the calendar's date, so turning split view off (the same
+button, or **Turn off** in the bar) goes back to that single day. It works for PS Daily, Snow Cover and SWE
+(`js/split_view.js`).
+
 ## Deployment
 
 The site is hosted on AWS: S3 (`s3://<bucket>/app/`) behind CloudFront, which also serves the map

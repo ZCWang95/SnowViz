@@ -158,6 +158,7 @@ function polecast_panel() {
 }
 
 function open_polecast_panel(props) {
+  set_split_view(false);   // the panel puts its own imagery on the map
   var data = polecast_series && polecast_series[props.site];
   if (!data) return;
   var el = polecast_panel();

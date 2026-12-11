@@ -111,15 +111,18 @@ function ps_daily_bounds(date) {
   });
   return bounds;
 }
-// Fill the PS Daily layer group with one tile layer per AOI that has tiles for the date.
-function set_ps_daily_date(date) {
-  ps_daily.clearLayers();
+// One PS Daily tile layer per AOI that has tiles for the date.
+function ps_daily_tiles(date) {
   var yyyymmdd = date.replace(/-/g, '');
-  (ps_daily_sources[date] || []).forEach(function(src) {
+  return (ps_daily_sources[date] || []).map(function(src) {
     var options = { tms: true, minNativeZoom: 8, maxNativeZoom: 15, maxZoom: 22 };
     if (src.bounds) options.bounds = src.bounds.pad(0.05);
-    ps_daily.addLayer(L.tileLayer(src.prefix + '/' + yyyymmdd + '/{z}/{x}/{y}.png', options));
+    return L.tileLayer(src.prefix + '/' + yyyymmdd + '/{z}/{x}/{y}.png', options);
   });
+}
+function set_ps_daily_date(date) {
+  ps_daily.clearLayers();
+  ps_daily_tiles(date).forEach(function(l) { ps_daily.addLayer(l); });
 }
 // console.log(ps_daily_map);
 
@@ -152,15 +155,18 @@ function fetchDatesList_asu_snow() {
   asu_snow_date = Object.keys(asu_snow_sources).sort();
   console.log('Snow cover dates:', asu_snow_date.length, 'latest:', asu_snow_date[asu_snow_date.length - 1]);
 }
-// Fill the snow cover layer group with one tile layer per AOI that has snow cover for the date.
-function set_asu_snow_date(date) {
-  asu_snow.clearLayers();
+// One snow cover tile layer per AOI that has snow cover for the date.
+function asu_snow_tiles(date) {
   var yyyymmdd = date.replace(/-/g, '');
-  (asu_snow_sources[date] || []).forEach(function(src) {
+  return (asu_snow_sources[date] || []).map(function(src) {
     var options = { tms: true, opacity: 0.6, minNativeZoom: 8, maxNativeZoom: 15, maxZoom: 22 };
     if (src.bounds) options.bounds = src.bounds.pad(0.05);
-    asu_snow.addLayer(L.tileLayer(src.prefix + '/' + yyyymmdd + '/{z}/{x}/{y}.png', options));
+    return L.tileLayer(src.prefix + '/' + yyyymmdd + '/{z}/{x}/{y}.png', options);
   });
+}
+function set_asu_snow_date(date) {
+  asu_snow.clearLayers();
+  asu_snow_tiles(date).forEach(function(l) { asu_snow.addLayer(l); });
 }
 fetchDatesList_asu_snow();
 // console.log('asu_snow',asu_snow_date);
@@ -246,11 +252,22 @@ async function define_basemaps(date){
     
   }
   
+  function swe_tiles(date) {
+    var url = date ? DATA_BASE_URL + '/SWANN/SWANN_SWE_' + date.replace(/-/g, '') + '/{z}/{x}/{y}.png'
+                   : 'data/SNODAS/img100_swe_2/{z}/{x}/{y}.png';
+    return L.tileLayer(url, {
+      tms: true,
+      attribution: 'Shrey Malvi',
+      // maxZoom: 12
+      maxNativeZoom: 10,   // SWANN tiles go to z10 (nearest), so 1-km cells stay crisp
+      // nativeZooms: [2, 7]
+    });
+  }
+
   function define_snowmaps(date){
     var date_iso = date;   // 'YYYY-MM-DD' (date itself loses its dashes below)
     
     if(date ==null){
-      swe_url = 'data/SNODAS/img100_swe_2/{z}/{x}/{y}.png';
       depth_url = 'data/SNODAS/img100/{z}/{x}/{y}.png';
     }
     else{
@@ -258,16 +275,9 @@ async function define_basemaps(date){
       date = date.replace(/-/g, '');
       // date = '2021'+date.slice(4);
       // console.log()    
-      swe_url = DATA_BASE_URL + '/SWANN/SWANN_SWE_' + date + '/{z}/{x}/{y}.png';
       depth_url = DATA_BASE_URL + '/SNODAS/SNODAS_DEPTH_'+'2021'+date.slice(4)+'/{z}/{x}/{y}.png';
     }
-    SWE = L.tileLayer(swe_url, {
-      tms: true,
-      attribution: 'Shrey Malvi',
-      // maxZoom: 12
-      maxNativeZoom: 10,   // SWANN tiles go to z10 (nearest), so 1-km cells stay crisp
-      // nativeZooms: [2, 7]
-    });
+    SWE = swe_tiles(date_iso);
     SWE.name = 'SWE';
     if(!('SWE' in active_layers))
       active_layers['SWE'] = false;
